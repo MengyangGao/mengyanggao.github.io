@@ -9,18 +9,20 @@ draft: false
 
 > 2026.11.28 · [Mengyang Gao](https://gaomengyang.com/)
 
-这是我对机器人学和具身智能的认知笔记。我不把机器人简单定义为人形本体+VLA。因为技术会发展，前年VLA，去年WAM，今年Agentic。万变不离其宗，机器人是横跨机械、电子电气、计算机与控制的系统工程。
+这是我对机器人学和具身智能的认知笔记。
+
+我不把机器人简单定义为人形本体 + VLA。技术在不断发展，从 VLA、WAM 到如今重新受到关注的 Agentic Robotics，研究热点一直在变化。万变不离其宗，机器人是横跨机械、电子电气、计算机与控制的系统工程。
 
 ## 分类与技术栈
 
-机器人是交叉学科，如果从大学专业和学科领域来分，可以先从下面四个方向理解（数学、力学、优化和工程实验贯穿其中）：
+从大学专业和学科领域来分，可以先从四个方向理解机器人（数学、力学、优化和工程实验贯穿其中）：
 
 - Mechanical Engineering 机械：结构、力学、传动、机加工、工业设计；SolidWorks / Creo / Fusion、CAE、3D 打印。
 - Electrical / Electronic Engineering 电子电气：电路、电源、电机驱动、PCB（KiCad / Altium）、嵌入式软硬件（STM32 / ESP32、FreeRTOS、CAN / EtherCAT）。
 - Computer Science 计算机：软件、视觉、机器学习、AI Infra；Python / C++、Linux、Git、[PyTorch](https://pytorch.org/)、[JAX](https://jax.dev/)、[CUDA](https://developer.nvidia.com/cuda-toolkit)。
 - Control / Automation 控制与自动化：运动学、动力学、状态估计、反馈控制、优化、系统辨识；线性代数、概率统计、SE(3)、数值优化等是常用基础；[MATLAB](https://www.mathworks.com/products/matlab.html)。
 
-机器人是在物理世界中执行动作的工程系统，可以有不同程度的感知、决策和自主能力。按功能和技术方向来分：
+按功能和技术方向来分：
 
 - **Perception / State Estimation 感知与状态估计**：机器人怎么知道自己在哪里、周围有什么？
   - 视觉与空间感知：RGB/RGB-D、点云、检测、分割、6D Pose、3D 重建、标定。[OpenCV](https://opencv.org/)、[Open3D](https://www.open3d.org/)、[PCL](https://pointclouds.org/)、[Grounding DINO](https://github.com/IDEA-Research/GroundingDINO)、[SAM 2](https://github.com/facebookresearch/sam2)、[DINOv3](https://github.com/facebookresearch/dinov3)、[FoundationPose](https://github.com/NVlabs/FoundationPose)。
@@ -29,11 +31,11 @@ draft: false
 - **Decision / Planning 决策与规划**：任务分解、行为树、记忆、路径与运动规划、TAMP（Task and Motion Planning）；[BehaviorTree.CPP](https://www.behaviortree.dev/)、[OMPL](https://ompl.kavrakilab.org/)、[ReKep](https://rekep-robot.github.io/)。
 - **Manipulation / Grasping 操作与抓取**：机械臂、夹爪、灵巧手、吸盘；FK/IK、碰撞检测、轨迹规划、力控。[MoveIt 2](https://moveit.picknik.ai/)、[AnyGrasp](https://github.com/graspnet/anygrasp_sdk)、[Ruckig](https://github.com/pantor/ruckig)。
 - **Locomotion / Mobility 移动**：轮式、双足、四足、履带、飞行等，足式机器人还涉及步态与接触。
-- **Control / Motion Control 控制与运控**：PID、LQR、MPC、阻抗/导纳控制、WBC（全身控制）、RL 运控；逆动力学、QP、接触约束、轨迹跟踪。[Pinocchio](https://github.com/stack-of-tasks/pinocchio)、[OCS2](https://github.com/leggedrobotics/ocs2)、[legged_gym](https://github.com/leggedrobotics/legged_gym)。操作和移动都离不开控制。
-- **Navigation 导航**：横跨感知、规划和控制的方向。定位/地图 + 全局路径规划（A*、Dijkstra）+ 局部避障与跟踪（DWA 等）；[Nav2](https://docs.nav2.org/)、[EGO-Planner](https://github.com/ZJU-FAST-Lab/ego-planner)。学习式/语义导航可关注 ObjectNav、VLN、[SemExp](https://github.com/devendrachaplot/Object-Goal-Navigation)、[NaVid](https://github.com/jzhzhang/NaVid-VLN-CE)、[NaVILA](https://navila-bot.github.io/)。导航不一定需要 SLAM，也可以使用已有地图或其他定位方式。
-- **System / Infra 软件系统**：[ROS 2](https://docs.ros.org/)、[ros2_control](https://control.ros.org/)、通信、时间同步、日志、部署、测试；ROS 是中间件，不是算法。实时系统还涉及 RTOS、调度、延迟和抖动，部署可关注 [ONNX Runtime](https://onnxruntime.ai/)、[TensorRT](https://developer.nvidia.com/tensorrt)。
+- **Control / Motion Control 控制与运控**：PID、LQR、MPC、阻抗/导纳控制、WBC（全身控制）、RL 运控；逆动力学、QP、接触约束、轨迹跟踪。[Pinocchio](https://github.com/stack-of-tasks/pinocchio)、[OCS2](https://github.com/leggedrobotics/ocs2)、[legged_gym](https://github.com/leggedrobotics/legged_gym)。
+- **Navigation 导航**：定位/地图 + 全局路径规划（A*、Dijkstra）+ 局部避障与跟踪（DWA 等）；[Nav2](https://docs.nav2.org/)、[EGO-Planner](https://github.com/ZJU-FAST-Lab/ego-planner)。学习式/语义导航可关注 ObjectNav、VLN、[SemExp](https://github.com/devendrachaplot/Object-Goal-Navigation)、[NaVid](https://github.com/jzhzhang/NaVid-VLN-CE)、[NaVILA](https://navila-bot.github.io/)。定位可以结合 SLAM、已有地图或其他定位系统。
+- **System / Infra 软件系统**：[ROS 2](https://docs.ros.org/)、[ros2_control](https://control.ros.org/)、通信、时间同步、日志、部署、测试。实时系统涉及 RTOS、调度、延迟和抖动，模型部署可关注 [ONNX Runtime](https://onnxruntime.ai/)、[TensorRT](https://developer.nvidia.com/tensorrt)。
 
-一个典型机器人系统是闭环的，而不是输入一句话就输出一段动作：
+一个典型机器人系统的闭环：
 
 ```text
 任务 / 人机交互
@@ -48,7 +50,7 @@ draft: false
 
 ### 仿真器 / 平台
 
-为什么要仿真？机器人有实体，制造和迭代慢、硬件贵，真机试错还可能有危险。不能指望机器人全程在真实场景去犯错和成长。所以有了仿真器，可以低成本验证算法、并行训练和生成数据。
+为什么要仿真？机器人有实体，制造和迭代慢、硬件贵，真机试错还可能有危险。仿真器可以低成本验证算法、并行训练和生成数据。
 
 - 物理引擎：[MuJoCo](https://mujoco.readthedocs.io/)（Google DeepMind）、[PyBullet](https://pybullet.org/)、[Genesis World](https://github.com/Genesis-Embodied-AI/genesis-world)。
 - 仿真平台：[Isaac Sim](https://developer.nvidia.com/isaac/sim)（NVIDIA）、[Gazebo](https://gazebosim.org/)（ROS 生态）、[SAPIEN](https://sapien.ucsd.edu/)。
@@ -67,11 +69,11 @@ git clone https://github.com/google-deepmind/mujoco_menagerie.git
 python -m mujoco.viewer --mjcf mujoco_menagerie/sharpa_wave/scene_left.xml
 ```
 
-也可以通过 `python -m mujoco.viewer` 打开仿真器，手动把 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) 里的场景 XML 拖进去。[MJCF Modeling 文档](https://mujoco.readthedocs.io/en/stable/modeling.html)、[macOS 启动说明](https://mujoco.readthedocs.io/en/stable/python.html)（必要时使用 `mjpython`）。
+也可以通过 `python -m mujoco.viewer` 打开仿真器，手动把 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) 里的场景 XML 拖进去。[MJCF Modeling 文档](https://mujoco.readthedocs.io/en/stable/modeling.html)、[macOS 启动说明](https://mujoco.readthedocs.io/en/stable/python.html)（macOS 上使用 `viewer.launch_passive` 时，需要通过 `mjpython` 运行脚本）。
 
 ## 从项目中学习
 
-不建议一开始花几个月把所有数学、课程和论文学完，再开始做机器人。机器人知识跨度太大，更适合围绕 Project 学习，缺什么补什么。可以先具备一定的 Python / C++、Linux、Git、线性代数和基本机器人学知识，然后选择一个具体方向。专业背景不同，起点也不一样：
+机器人知识跨度太大，更适合围绕 Project 学习，缺什么补什么。先掌握基本的 Python / C++、Linux、Git、线性代数和机器人学知识，然后选择一个具体方向。专业背景不同，起点也不一样：
 
 | 背景 | 建议先补什么 | 可以先做什么 |
 | --- | --- | --- |
@@ -80,11 +82,11 @@ python -m mujoco.viewer --mjcf mujoco_menagerie/sharpa_wave/scene_left.xml
 | 自动化 / 控制 | 软件工程、感知、机器人系统 | 轨迹跟踪、视觉伺服、四足运控 |
 | 计算机 / AI | 坐标变换、运动学、控制、真实硬件 | SLAM + Nav2、机械臂抓取、LeRobot |
 
-可以按三个阶段逐步深入，但不是硬性顺序：
+可以从单模块、闭环项目到研究逐步深入：
 
-1. **单模块跑通**：以一个传感器、一个关节或一个仿真模型为起点。用 Python/C++ 读取和记录状态，理解坐标系、时间戳、控制命令和反馈。推荐 [Modern Robotics](https://modernrobotics.northwestern.edu/)、[ROS 2](https://docs.ros.org/)、[MuJoCo](https://mujoco.readthedocs.io/)。验收标准不是看完多少课，而是能解释、修改并复现结果。
-2. **完成一个闭环项目**：选机械臂、移动机器人、足式机器人等方向，将感知、规划、控制和执行连起来。先在仿真中做，再在条件允许时上真机。用成功率、误差、延迟和不同初始状态评测，不只录制最好的一次视频。
-3. **研究和学习式方法**：以已经理解的机器人任务为基础，再尝试 BC / ACT / Diffusion Policy、RL、VLA、World Model 或 Agentic Robotics。比较传统方法和学习式 baseline，分析数据、泛化、速度与失败恢复。也可以在第二阶段就尝试模型，只要知道它解决的是系统里的什么问题。
+1. **单模块跑通**：以一个传感器、一个关节或一个仿真模型为起点。用 Python/C++ 读取和记录状态，理解坐标系、时间戳、控制命令和反馈。推荐 [Modern Robotics](https://modernrobotics.northwestern.edu/)、[ROS 2](https://docs.ros.org/)、[MuJoCo](https://mujoco.readthedocs.io/)。做到能解释、修改并复现结果。
+2. **完成一个闭环项目**：选机械臂、移动机器人、足式机器人等方向，将感知、规划、控制和执行连起来。从仿真到真机，用成功率、误差、延迟和不同初始状态评测。
+3. **研究和学习式方法**：尝试 BC / ACT / Diffusion Policy、RL、VLA、World Model 或 Agentic Robotics。比较传统方法和学习式 baseline，分析数据、泛化、速度与失败恢复。
 
 一些适合动手的 Project：
 
@@ -99,7 +101,7 @@ python -m mujoco.viewer --mjcf mujoco_menagerie/sharpa_wave/scene_left.xml
 | Agentic Robotics | VLM + MuJoCo / ROS 2 | 工具调用、反馈、重规划、判分与停止条件 |
 | 全栈 | 移动操作机器人 | 从用户指令到任务成功，分析系统整体瓶颈 |
 
-不一定非得先购买昂贵的机器人。仿真、低成本机械臂、二手传感器、3D 打印和开源软硬件都能帮助个人起步。如果最终选择做某一细分方向，也不必成为每个模块的专家，但最好理解自己这一部分在整个系统里的输入输出和约束。
+仿真、低成本机械臂、二手传感器、3D 打印和开源软硬件都能帮助个人起步。即使只做某一细分方向，也值得理解自己的模块在整个系统中的输入、输出和约束。
 
 ## Robot Learning / 具身智能前沿
 
@@ -108,12 +110,12 @@ python -m mujoco.viewer --mjcf mujoco_menagerie/sharpa_wave/scene_left.xml
 - Imitation Learning（模仿学习）：从专家示范学习策略，例如 BC、ACT、Diffusion Policy。
 - Reinforcement Learning（强化学习）：通过交互和奖励优化策略，例如 PPO、SAC。足式运控已经大量使用仿真 RL。
 - VLA（Vision-Language-Action）：视觉、语言、机器人状态 → 动作/动作块。常见训练方式是模仿学习，也可以结合 RL 后训练。
-- WM / WAM（World Model / World Action Model）：预测世界动态；WAM 将未来观测与动作联系起来，具体定义和实现因论文而异。
+- WM / WAM（World Model / World Action Model）：预测世界动态；WAM 将未来观测与动作联系起来，各论文对 WAM 的定义和实现有所不同。
 
 数据来源大致三种：
 
 - 真机数据（Teleoperation、真实运行数据、人工纠正），直接但昂贵。
-- 人类数据（第一视角视频、MoCap / Retargeting），以及 [UMI](https://umi-gripper.github.io/) 等用人手操作采集可供机器人学习的示范方式。前者可能缺少直接的机器人动作标签，后者则需要处理坐标、动作接口及本体适配。
+- 人类数据（第一视角视频、MoCap / Retargeting），以及 [UMI](https://umi-gripper.github.io/) 等人手操作示范。前者往往需要补充动作信息或学习跨本体映射，后者需要处理坐标和动作接口适配。
 - 仿真数据（Simulation），规模化潜力很大，但需要处理 Sim2Real gap。
 
 ### 推荐阅读的 Paper / Project
@@ -122,22 +124,20 @@ python -m mujoco.viewer --mjcf mujoco_menagerie/sharpa_wave/scene_left.xml
 - **模仿学习 / 低成本真机**：[ALOHA / ACT](https://tonyzhaozh.github.io/aloha/)、[Mobile ALOHA](https://mobile-aloha.github.io/)、[Diffusion Policy](https://diffusion-policy.cs.columbia.edu/)、[3D Diffusion Policy](https://3d-diffusion-policy.github.io/)、[UMI](https://umi-gripper.github.io/)、[DAgger](https://arxiv.org/abs/1011.0686)
 - **跨本体与数据集**：[Open X-Embodiment / RT-X](https://robotics-transformer-x.github.io/)、[DROID](https://droid-dataset.github.io/)、[Octo](https://octo-models.github.io/)
 - **VLA / Robot Foundation Model**：[RT-2](https://robotics-transformer2.github.io/)、[OpenVLA](https://openvla.github.io/)、[RDT](https://github.com/thu-ml/RoboticsDiffusionTransformer)、[NVIDIA GR00T](https://github.com/NVIDIA/Isaac-GR00T)、[Gemini Robotics](https://deepmind.google/models/gemini-robotics/)
-- **Physical Intelligence**：[π0](https://www.pi.website/blog/pi0) → [π0.5](https://www.pi.website/blog/pi05) → [π*0.6 / RECAP](https://www.pi.website/blog/pistar06) → [π0.7](https://www.pi.website/blog/pi07)；[openpi](https://github.com/Physical-Intelligence/openpi)、[RTC](https://arxiv.org/abs/2506.07339)、[MEM](https://www.pi.website/research/memory)、[RL Token](https://www.pi.website/research/rlt)
-- **新一代物理基础模型**：Generalist [GEN-0](https://generalistai.com/blog/gen-0)、[GEN-1](https://generalistai.com/blog/gen-1)、[GEN-1.5](https://generalistai.com/blog/gen-1.5)；[Sunday ACT-2 Preview](https://www.sunday.ai/blog/act-2-preview)、[Genesis AI](https://www.genesis.ai/)、[LingBot-VLA 2.0](https://arxiv.org/abs/2607.06403)（[代码](https://github.com/Robbyant/lingbot-vla-v2)）
 - **World Model / WAM**：[DreamDojo](https://dreamdojo-world.github.io/)、[DreamZero](https://dreamzero0.github.io/)、[LingBot-VA](https://github.com/Robbyant/lingbot-va)
 - **Benchmark**：[LIBERO](https://libero-project.github.io/)、[CALVIN](https://github.com/mees/calvin)、[ManiSkill](https://maniskill.readthedocs.io/)、[RoboTwin](https://robotwin-platform.github.io/)、[BEHAVIOR-1K](https://behavior.stanford.edu/)、[RoboDojo](https://robodojo-benchmark.com/)、[RoboLab](https://github.com/NVlabs/RoboLab)
 
-一些关键词：Action Chunking、Flow Matching、Cross-Embodiment、SFT、[RECAP](https://www.pi.website/blog/pistar06)（利用真实经验和纠正做 RL 后训练）、[Training-time RTC](https://arxiv.org/abs/2512.05964)、ICL（In-Context Learning）、Memory、Test-Time Adaptation、RSI（Recursive Self-Improvement）。
+一些关键词：Action Chunking、Flow Matching、Cross-Embodiment、SFT、[RECAP](https://www.pi.website/blog/pistar06)（利用真实经验和纠正做 RL 后训练）、[RTC](https://arxiv.org/abs/2506.07339)、[Training-time RTC](https://arxiv.org/abs/2512.05964)、ICL（In-Context Learning）、Memory、Test-Time Adaptation、RSI（Recursive Self-Improvement）。
 
 [LeRobot](https://github.com/huggingface/lerobot) 是 Hugging Face 的开源机器人学习框架，包含硬件接口、数据采集、训练和部署等，很多 VLA 项目都在用。[Seeed Robotics Wiki](https://wiki.seeedstudio.com/cn/robotics_page/) 里面也有很多可以动手做的东西。入门可以先用 SO-101 做一遍遥操作采集 → ACT / Diffusion Policy 训练 → 真机部署与评测。
 
-不同任务的数据和训练需求并不相同。动作精度、任务泛化和长程决策也不是一个指标。除了训练 loss，建议关注随机初始条件下的成功率、完成时间、动作连续性、失败分布、推理延迟和恢复能力。数据最好保留观测、动作、时间戳、标定参数和成功/失败信息，避免只留下筛选过的成功视频。
+除了训练 loss，建议关注随机初始条件下的成功率、完成时间、动作连续性、失败分布、推理延迟和恢复能力。数据最好保留观测、动作、时间戳、标定参数和成功/失败信息。
 
 ### Agentic Robotics / Robotics Harness
 
-随着 LLM/VLM 的空间理解、代码、推理和工具调用能力提高，通用模型 + Harness + 机器人算法正在成为值得关注的路线。类似 Coding Agent 通过文件、终端和测试与环境交互，Robotics Agent 可以通过相机、状态估计、ROS、SDK、仿真器和技能库观察、规划、执行并检查结果。
+随着 LLM/VLM 的空间理解、代码、推理和工具调用能力提高，通用模型 + Harness + 机器人算法重新受到关注。类似 Coding Agent 通过文件、终端和测试与环境交互，Robotics Agent 可以通过相机、状态估计、ROS、SDK、仿真器和技能库观察、规划、执行并检查结果。
 
-这其实并非全新的思想。2022–2024 年本科期间，我陆续学习、复现和实践过 SayCan、Code as Policies、VoxPoser、ReKep 等方向的工作，也做过一个 [LLM-Robot](https://github.com/MengyangGao/LLM-Robot) 课程设计，探索用语言/视觉模型做高层规划、调用原子动作或技能接口。如今模型自身的能力和工具生态都有了很大进步，这类思路也有了新的发展空间。
+2022–2024 年本科期间，我陆续学习、复现和实践过 SayCan、Code as Policies、VoxPoser、ReKep 等方向的工作，也做过一个 [LLM-Robot](https://github.com/MengyangGao/LLM-Robot) 课程设计，探索用语言/视觉模型做高层规划、调用原子动作或技能接口。如今模型能力和工具生态都有了很大进步，这类思路也有了新的发展空间。
 
 - [SayCan](https://say-can.github.io/)：结合语言模型的任务规划与技能可行性。
 - [Code as Policies](https://code-as-policies.github.io/)：通过语言模型生成调用机器人 API 的策略代码。
@@ -160,14 +160,7 @@ Robotics Harness：状态、记忆、工具、校验、执行反馈
            传感器反馈与独立安全约束
 ```
 
-Harness 不是特定的神经网络架构，而是连接模型、工具和执行环境的系统设计。VLA 可以负责动作生成，WAM 可以预测动作与未来观测的关系，经典规划器可以检查可达性与碰撞。这些模块可以按任务组合，并非每个系统都需要全部组件。
-
-通用模型近期的一些工作：
-
-- [Claude Fable 5.2](https://www.anthropic.com/claude-fable-and-mythos-5-2)：官方展示了双臂机器人仿真操作、硬件设计等能力。
-- [GPT-6.2 Astra / Sol](https://openai.com/index/introducing-gpt-6-2-astra-sol/)：3D、代码与 Agent；另外可看看 [GPT-6 Astra 具身能力评测](https://arxiv.org/abs/2610.22471)（注意是 GPT-6，不是 6.2）。
-- [Kimi K3.1 Pro](https://www.kimi.com/en/blog/kimi-k3-1-pro)：空间理解、CAD/3D 建模。
-- [Gemini 4 Argon for Robotics](https://deepmind.google/blog/gemini-4-argon-for-robotics/) / [Gemini Robotics 2.5](https://deepmind.google/blog/gemini-robotics-2-5-accelerates-real-world-physical-intelligence/)：机器人操作、仿真与数据生成。
+Harness 是连接模型、工具与执行环境的系统设计。通用大模型处理复杂任务，局部感知、动作生成和技能交给小模型、VLA 或几何规划器，WAM 与仿真辅助预测和验证，底层控制器负责高频反馈控制。典型情况下，高层规划按事件触发或秒级运行，局部策略以数十 Hz 运行，底层伺服可达到数百 Hz 至 kHz 量级。各层频率是示意，实时控制仍需满足延迟、抖动和安全约束。
 
 相关工作：
 
@@ -175,17 +168,32 @@ Harness 不是特定的神经网络架构，而是连接模型、工具和执行
 - [RoboHarness](https://github.com/BinceQu/RoboHarness)、[Show-Harness](https://arxiv.org/abs/2609.10522)：视觉/几何/语义工具接口连接通用模型与机器人。
 - [RHO](https://sky.cs.berkeley.edu/project/rho/)、[NVIDIA ASPIRE](https://research.nvidia.com/labs/gear/aspire/)：利用 Agent 编写、搜索和改进机器人策略/技能。
 - [Unitree RobotSkills](https://github.com/unitreerobotics/unitree_robotskills)：通用 Agent + SDK + Skills 接入宇树机器人。
-- [Apple AMP1](https://github.com/apple-aiml-research/ml-amp)：通用模型直接通过工具控制机械臂，引入持久记忆；[MIT PEAR](https://github.com/mit-han-lab/pear)：在仿真中用 RL 后训练模型使用机器人工具。
+- [Apple AMP1](https://github.com/apple-aiml-research/ml-amp)：通用模型通过工具控制机械臂，引入持久记忆；[MIT PEAR](https://github.com/mit-han-lab/pear)：在仿真中用 RL 后训练模型使用机器人工具。
 - [RoboHarness-Zero](https://arxiv.org/abs/2611.30550)：VLM + VLA 的混合方案；[RoboDojo](https://robodojo-benchmark.com/)：Agentic Robotics 评测。
 - [迮炎杰的双灵巧手 MuJoCo 魔方实验](https://dex-rubik-cube.yanjieze.com/)、[Awesome Agentic Robotics](https://github.com/jiaming-ai/awesome-agentic-robotics)。
 
-[Claude Fable 5.2](https://www.anthropic.com/claude-fable-and-mythos-5-2)、[GPT-6.2 Astra / Sol](https://openai.com/index/introducing-gpt-6-2-astra-sol/) 等模型在机器人仿真、空间理解、工程设计和工具调用上的进步值得关注。也可以参考 [Playground Robot Intelligence Index](https://www.withplayground.ai/research/robot-intelligence-index)。不过，不同评测的任务、硬件、Harness 和推理预算存在差别，仿真成绩也不能直接等同于真机成功率。
+ICL、Memory、Test-Time Adaptation、RSI 也是值得关注的方向。利用反馈调整后续行为、积累可复用的技能、在仿真中迭代代码、通过真机数据更新策略，是不同时间尺度的学习与改进方式。上下文学习发生在推理阶段，参数更新则属于训练；从数据闭环走向 RSI，还需要可衡量的自主改进机制。
 
-另一个值得关注的趋势是大小模型协同：复杂任务由通用大模型处理，局部感知和技能可以交给小模型、VLA 或几何算法，底层高频控制由本地控制器完成。高层规划可以按事件触发或秒级运行，局部策略可能以数十 Hz 运行，底层伺服可达到数百 Hz 至 kHz 量级，具体取决于机器人和任务。小模型有助于降低推理延迟和成本，但硬实时仍需要考虑最坏执行时间、抖动、通信和安全约束。
+我更关心这些能力能否改善长程任务、跨技能组合和异常恢复，最终还是看真机任务成功率、泛化、延迟、成本和可靠性。
 
-ICL（In-Context Learning）、Memory、Test-Time Adaptation、RSI（Recursive Self-Improvement）也值得关注。利用反馈调整后续行为、积累可复用的技能、在仿真中迭代代码，以及通过真机数据更新策略，是不同时间尺度的学习与改进方式。上下文学习不等于参数更新，数据闭环也不等于已经实现通用递归自我改进。
+### 前沿研究动态（2026 年 11 月）
 
-**Harness、VLA、WAM 和传统控制并不是互斥的路线。** 随着通用模型与轻量模型不断发展，Agentic Robotics 可能在长程任务、跨技能组合和异常恢复中发挥更大的作用。不过最终需要比较的是实际任务成功率、泛化能力、延迟、成本和可靠性，而不是某个架构是否足够新。
+机器人基础模型与通用模型更新很快。这里记录有代表性的阶段性工作，后续进展可以直接看各团队的 Research / Blog、代码仓库和 Releases。
+
+**Robot Foundation Model**
+
+- Physical Intelligence：[π0](https://www.pi.website/blog/pi0) → [π0.5](https://www.pi.website/blog/pi05) → [π*0.6 / RECAP](https://www.pi.website/blog/pistar06) → [π0.7](https://www.pi.website/blog/pi07)；[openpi](https://github.com/Physical-Intelligence/openpi)、[MEM](https://www.pi.website/research/memory)、[RL Token](https://www.pi.website/research/rlt)。
+- Generalist：[GEN-0](https://generalistai.com/blog/gen-0)、[GEN-1](https://generalistai.com/blog/gen-1)、[GEN-1.5](https://generalistai.com/blog/gen-1.5)（One-shot Learning）。
+- [Sunday ACT-2 Preview](https://www.sunday.ai/blog/act-2-preview)、[Genesis AI](https://www.genesis.ai/)、[LingBot-VLA 2.0](https://arxiv.org/abs/2607.06403)（[代码](https://github.com/Robbyant/lingbot-vla-v2)）。
+
+**通用模型与机器人**
+
+- [Claude Fable 5.2](https://www.anthropic.com/claude-fable-and-mythos-5-2)：官方技术报告中的机器人仿真与工程设计示例。
+- [GPT-6.2 Astra / Sol](https://openai.com/index/introducing-gpt-6-2-astra-sol/)：3D、代码与 Agent；商汤联合研究团队的 [Has GPT-6-Astra Achieved Embodied Intelligence?](https://arxiv.org/abs/2610.22471) 评测的是 GPT-6 Astra（而非 6.2）。
+- [Kimi K3.1 Pro](https://www.kimi.com/en/blog/kimi-k3-1-pro)：3D 创建、空间理解与 Agent。
+- [Gemini 4 Argon for Robotics](https://deepmind.google/blog/gemini-4-argon-for-robotics/) / [Gemini Robotics 2.5](https://deepmind.google/blog/gemini-robotics-2-5-accelerates-real-world-physical-intelligence/)：物理理解、代码生成、机器人操作。
+
+评测可以参考 [Playground Robot Intelligence Index](https://www.withplayground.ai/research/robot-intelligence-index)。比较模型时要结合任务、硬件、Harness、推理预算及仿真或真机环境，具体排名以评测页面为准。
 
 ## 机器人竞赛 / 科研 / 实习
 
@@ -207,63 +215,63 @@ ICL（In-Context Learning）、Memory、Test-Time Adaptation、RSI（Recursive S
 - [ABU Robocon](https://app7.rthk.hk/special/aburobocon2026/local_contest.php)：RC 的亚太国际赛，通常由各地选拔队伍参赛。
 - [RoboCup](https://www.robocup.org/)：不仅是机器人足球（小型、仿真、人形等），还有 @Home（家庭服务）、Rescue（救援）、Industrial（工业）。对感知、导航、多机器人协作、运控感兴趣的同学可以看看。[2026 各赛项](https://2026.robocup.org/Leagues/)。
 - [ICRA](https://www.ieee-ras.org/conferences-workshops/fully-sponsored/icra/) 是机器人领域的学术会议，每年也会举办各种 Competition/Challenge，例如足式机器人、抓取与操作、自动驾驶小车等。[ICRA 2026 赛项](https://2026.ieee-icra.org/program/competitions/)、[ICRA 2027 赛项](https://2027.ieee-icra.org/program/competitions/)。IROS 等会议也有类似活动。
-- [RoboTwin Challenge](https://robotwin-platform.github.io/doc/index.html)：CVPR 2025 Workshop 的双臂操作挑战赛；近年来也有面向 VLA、机器人操作、仿真和真机部署的各类学术/产业挑战赛。这类比赛不一定需要自己从零设计机器人，适合偏算法的同学。
+- [RoboTwin Challenge](https://robotwin-platform.github.io/doc/index.html)：CVPR 2025 Workshop 的双臂操作挑战赛；近年来也有面向 VLA、机器人操作、仿真和真机部署的各类学术/产业挑战赛，适合偏算法的同学。
 
-比赛很多，没必要只盯 RC 和 RM，也不一定非得打竞赛。竞赛的价值在于有需求、有资源、有团队，能做出一台真正可以工作的机器人。RC/RM 偏完整机电系统的快速迭代，RoboCup @Home 偏家庭服务和自主系统，学术会议的 Challenge 更容易围绕算法、benchmark 或特定任务展开。选择比赛时可以看自己想学什么，而不只是奖项级别。
+竞赛的价值在于有需求、有资源、有团队，能做出一台真正可以工作的机器人。RC/RM 偏完整机电系统的快速迭代，RoboCup @Home 偏家庭服务和自主系统，学术会议的 Challenge 更容易围绕算法、benchmark 或特定任务展开。选择比赛时可以看自己想学什么。
 
 #### 2026 蚂蚁灵波具身大模型挑战赛
 
-今年 11 月和队友参加了首届蚂蚁灵波具身大模型挑战赛，从近 2,000 支报名队伍中进入线下决赛十五强。决赛使用 LingBot-VLA 2.0 与双臂机器人，完成果蔬摆放、透明化妆品收纳和双臂清扫等任务。
+2026 年 11 月和队友参加了首届蚂蚁灵波具身大模型挑战赛，从近 2,000 支报名队伍中进入线下决赛十五强。决赛使用 LingBot-VLA 2.0 与双臂机器人，完成果蔬摆放、透明化妆品收纳和双臂清扫等任务。
 
 有意思的是，在相近的基座模型、硬件与任务约束下，决赛方案依然百花齐放。从现场交流和公开复盘来看，除了常规 SFT，还涉及外挂视觉模块（如 Qwen3-VL 一类 VLM）辅助理解和规划、特征工程、针对性遥操作补采、失败轨迹回流、数据增广、Action Chunk 调整、仿真及标定等：
 
 | 队伍 | 公开方案中的技术点 |
 | --- | --- |
 | TARS | 通用模型与视觉提示、针对性补采、机械臂负载误差补偿 |
-| EVA | 失败轨迹回流与迭代后训练（RSI-style 数据闭环） |
+| EVA | 失败轨迹回流与迭代后训练 |
 | SST | DeepSeek、视觉分割与 VLA 协同，少量针对性补采 |
 | Vida | 多模态视觉提示、动态 Action Chunk |
 | FDU_SONIC | 分析数据分布，针对真机失败案例补采 |
 
-ICL、RSI、仿真与真机数据结合等也都是值得继续探索的思路，并不代表每支队伍都使用了这些方法。透明物体的层位判断、双臂接触操作等任务也说明，单纯增加训练步数并不一定能解决感知、标定和数据分布的问题。找到系统瓶颈往往比盲目增加算力更重要。
+ICL、RSI、仿真与真机数据结合等也是值得继续探索的思路。透明物体的层位判断、双臂接触操作等任务说明了感知、标定和数据分布的重要性。找到系统瓶颈往往比盲目增加算力更重要。
 
-比赛同时也是一次机器人开发基础设施在真实使用场景中的集成验证：RobbyForge 将数采、训练、推理和真机评测串联起来，多团队集中使用自然会暴露一些平时不容易遇到的问题。类似地，[LeRobot](https://github.com/huggingface/lerobot) 从广泛使用的 v0.4 系列发展到 v0.7.0，数据格式、接口和工具链也在持续迭代。任何新事物都需要在实践中成长，在迭代中成熟。开源项目的 issue、PR、文档和可复现的失败案例，也是推动生态发展的方式。
+比赛同时也是一次机器人开发基础设施在真实使用场景中的集成验证：RobbyForge 将数采、训练、推理和真机评测串联起来，多团队集中使用自然会暴露一些平时不容易遇到的问题。类似地，[LeRobot](https://github.com/huggingface/lerobot) 的数据格式、接口和工具链也在持续迭代。任何新事物都需要在实践中成长，在迭代中成熟。开源项目的 issue、PR、文档和可复现的失败案例，也是推动生态发展的方式。
 
 赛后资料：[赛事规模](https://www.jfdaily.com.cn/wx/detail.do?id=1202180)、[极客公园：决赛方案](https://www.geekpark.net/news/374103)、[投资界](https://news.pedaily.cn/202611/572112.shtml)、[获奖方案报道](https://aitest123.com/news/ouauv4)、[LingBot-VLA 2.0](https://github.com/Robbyant/lingbot-vla-v2)、[LeRobot Releases](https://github.com/huggingface/lerobot/releases)。
 
 ### 科研 Research
 
-如果以后想读博、做科研，本科阶段就可以主动去接触实验室，没必要等到读硕士才开始。对硕士和博士来说，找一个值得研究的问题，以及找到合适的导师和团队，往往比选某个时髦的关键词重要。
+如果以后想读博、做科研，本科阶段就可以主动接触实验室。对硕士和博士来说，找到值得研究的问题、合适的导师和团队，往往比选某个时髦的关键词重要。
 
 - 本科生：可以先做 Research Assistant（RA）、科研实习，从复现论文、搭建实验环境、采数据、实现 baseline 开始，慢慢参与选题和实验。有些科研项目本科生也完全可以做主力。
 - 硕士生：如果有读博打算，尽早找导师和课题，争取有独立贡献的研究工作、论文或开源项目；申请博士时，研究经历和推荐信很重要。
 - 博士生：除了 Paper，还要关注真正的问题、长期研究方向，以及自己究竟掌握了什么技术。机器人科研尤其需要实验条件、算力、本体和数据。
 
-如何找实验室？后面的资源索引列了很多学者和团队，直接去看个人主页、近几年的 Paper、GitHub 和招生信息。举个例子，[穆尧](https://yaomarkmu.github.io/)（港大博士，现上海交大）的 [ScaleLab](https://scalelab-sjtu.github.io/) 就公开了团队方向和招募信息。海外也一样，可以从 Berkeley RAIL、Stanford IRIS 等实验室的主页找导师、博士生和项目。有感兴趣的方向，可以带上自己的 CV、Project 和具体想法去联系老师或博士生，主动争取机会。
+如何找实验室？后面的资源索引列了很多学者和团队，直接去看个人主页、近几年的 Paper、GitHub 和招生信息。举个例子，[穆尧](https://yaomarkmu.github.io/)（港大博士，上海交大）的 [ScaleLab](https://scalelab-sjtu.github.io/) 就公开了团队方向和招募信息。海外也一样，可以从 Berkeley RAIL、Stanford IRIS 等实验室的主页找导师、博士生和项目。有感兴趣的方向，可以带上自己的 CV、Project 和具体想法去联系老师或博士生，主动争取机会。
 
 常见会议：机器人 ICRA、IROS、RSS、CoRL；视觉 CVPR、ICCV、ECCV；机器学习 NeurIPS、ICML、ICLR。除了正式论文，Workshop、Challenge、开源项目也值得参与。
 
-读论文建议结合代码和实验：先弄清楚问题、数据和评价指标，然后看 baseline 是否可复现，最后再判断方法创新是否真正解决了问题。机器人科研特别适合保留失败案例、训练配置、真实环境设置、硬件型号和实验日志。一次成功的 Demo 不等于泛化，论文提交也不等于正式录用。对想走学术路线的同学，真正参与从问题到验证的过程、获得有实质内容的推荐信，比机械追求作者数量更重要。
+读论文建议结合代码和实验：先弄清楚问题、数据和评价指标，然后复现 baseline，最后判断方法创新解决了什么问题。机器人科研特别适合保留失败案例、训练配置、真实环境设置、硬件型号和实验日志。对想走学术路线的同学，真正参与从问题到验证的过程、获得有实质内容的推荐信，比机械追求作者数量更重要。
 
 ### 实习 Internship
 
-如果你的目标是去工业界做研发，更推荐优先考虑高质量的实习，而不是单纯为了发 Paper 去做科研。企业最终是有需求的：机器人要能用、系统要能部署、算法要有性能、产品要能交付。当然企业里面也有偏研究的团队和 Research Scientist 岗位，论文和科研能力对这些岗位仍然很重要。
+如果目标是去工业界做研发，我更推荐优先考虑高质量的实习。企业最终有实际需求：机器人要能用、系统要能部署、算法要有性能、产品要能交付。对于偏研究的团队和 Research Scientist 岗位，论文和科研能力仍然很重要。
 
-- 本科生不必等到大三大四才找实习。会机械、嵌入式、C++、ROS、视觉、控制中的某一块，就可以去试着投递相关岗位，没必要等自己成为全栈工程师。
-- 硕士阶段可以结合自己的方向找算法、运控、机器人软件、AI Infra、嵌入式或系统集成等研发实习。很多研究型实习和学术科研本身也有交集。
+- 本科生可以尽早尝试投递相关岗位，会机械、嵌入式、C++、ROS、视觉、控制中的某一块就可以开始。
+- 硕士阶段可以结合自己的方向找算法、运控、机器人软件、AI Infra、嵌入式或系统集成等研发实习，也可以考虑研究型实习。
 - 找实习时，建议直接看资源索引中这些公司的官网 Careers、实验室主页、GitHub、招聘平台（[BOSS 直聘](https://www.zhipin.com/)、[LinkedIn Jobs](https://www.linkedin.com/jobs/) 等），了解岗位实际需要什么。海外也有专门的研究实习，例如 [NVIDIA Robotics Research](https://research.nvidia.com/labs/srl/)；具体资格看招聘 JD。
 
-实习的价值更多在于参与真实的项目和需求、认识优秀的工程师、接触学校里很难获得的硬件和数据。选团队时，看有没有人带、能不能接触核心工作、能不能真正做东西，而不只是公司名气。如果有机会，也可以看看公司的产品、技术博客和开源工作，再决定值不值得去。
+实习的价值更多在于参与真实的项目和需求、认识优秀的工程师、接触学校里很难获得的硬件和数据。选团队时，看有没有人带、能不能接触核心工作、能不能真正做东西。也可以看看公司的产品、技术博客和开源工作，再决定值不值得去。
 
 科研、竞赛、实习都需要时间，选适合自己的一条或几条就行。自己做 Project 也很好，例如平衡车、外骨骼、机械臂、SLAM + Nav2、足式 RL、SO-101 + LeRobot。
 
 ## 资源索引
 
-下面是公司、硬件、研究者和课程资料索引，按需查阅即可。
+下面是公司、硬件、研究者和课程资料索引，按需查阅即可。机构、团队和研究者信息以 2026 年 11 月为参考时间，后续请以官网和个人主页为准。
 
 ### 常见机器人公司 / 研究团队
 
-下面的公司和团队是资源索引，而不是排名。不同方向的同学可以按以下方式筛选：工业机器人看精度、节拍与控制；消费机电看软硬协同；本体看执行器、运控、SDK 和模型；具身模型团队看数据、动作表示、训练和泛化；仿真团队看接触建模、数据生成、评测与部署。公司发布的 Demo 和独立可复现结果也应区别看待。
+不同方向的同学可以按需求筛选：工业机器人看精度、节拍与控制；消费机电看软硬协同；本体看执行器、运控、SDK 和模型；具身模型团队看数据、动作表示、训练和泛化；仿真团队看接触建模、数据生成、评测与部署。
 
 #### 本体、大脑与应用
 
@@ -289,24 +297,24 @@ ICL、RSI、仿真与真机数据结合等也都是值得继续探索的思路�
 - **[Microsoft Research / MSRA](https://www.microsoft.com/en-us/research/lab/microsoft-research-asia/)**：ResNet、Swin Transformer、视觉、多模态与系统研究（包括历史工作）
 - **[NVIDIA Research](https://research.nvidia.com/) / [GEAR](https://research.nvidia.com/labs/gear/)**：GPU/CUDA、Isaac、GR00T、Cosmos、仿真、Robot Learning
 - **[Hugging Face](https://huggingface.co/) / [LeRobot](https://github.com/huggingface/lerobot)**：模型、数据、开源生态与机器人学习框架
-- **[Thinking Machines Lab](https://thinkingmachines.ai/)、[xAI](https://x.ai/)、[Mistral AI](https://mistral.ai/)、[SSI](https://ssi.inc/)**：通用模型、训练与推理新架构、安全与 Agent；不等于均已有机器人产品
+- **[Thinking Machines Lab](https://thinkingmachines.ai/)、[xAI](https://x.ai/)、[Mistral AI](https://mistral.ai/)、[SSI](https://ssi.inc/)**：通用模型、训练与推理新架构、安全与 Agent
 - **[World Labs](https://www.worldlabs.ai/)**：3D、空间智能、生成式世界模型
 - **[Ai2](https://allenai.org/)、[Toyota Research Institute](https://www.tri.global/)**：开放基础模型、具身智能、机器人操作与学习
 - **[IDEA 研究院](https://github.com/IDEA-Research)（粤港澳大湾区）**：DINO 检测器、[Grounding DINO](https://github.com/IDEA-Research/GroundingDINO)、Grounded SAM；与 FAIR 的自监督 DINO 是不同研究脉络
 - **[上海人工智能实验室 / OpenGVLab](https://opengvlab.com/)**：[InternVL](https://github.com/OpenGVLab/InternVL)、[InternVideo](https://github.com/OpenGVLab/InternVideo)、视觉中心的多模态 AI
-- **[商汤 SenseNova](https://www.sensenova.ai/)、[香港生成式 AI 研发中心 HKGAI](https://www.hkgai.org/)**：多模态、空间理解、通用模型与应用研究；商汤有 GPT-6-Astra 具身能力专题研究（见下文 Agentic Robotics）
+- **[商汤 SenseNova](https://www.sensenova.ai/)、[香港生成式 AI 研发中心 HKGAI](https://www.hkgai.org/)**：多模态、空间理解、通用模型与应用研究；商汤有 GPT-6-Astra 具身能力专题研究（见上文前沿研究动态）
 - **[阿里 Qwen](https://github.com/QwenLM)、[DeepSeek](https://github.com/deepseek-ai)、[月之暗面 Kimi](https://www.kimi.ai/)、[智谱 GLM](https://github.com/zai-org)**：LLM/VLM、推理、开放权重、Agent 与后训练
 - **[字节 Seed](https://seed.bytedance.com/)、[腾讯混元](https://hunyuan.tencent.com/)、[MiniMax](https://www.minimaxi.com/)、[阶跃星辰](https://www.stepfun.com/)、[蚂蚁 Ling](https://github.com/inclusionAI)**：多模态基础模型、视频、Agent、模型与系统研究
 
 #### 汽车、自动驾驶、手机与消费电子
 
 - **[Tesla](https://www.tesla.com/AI)、[小鹏 XPENG](https://www.xpeng.com/brand)**：自动驾驶与人形机器人（Optimus、IRON）；[小鹏 Physical AI 架构](https://www.xpeng.com/news/01a212b0d830a1e838d68a02a2110174)
-- **[Waymo](https://waymo.com/research/)、[Wayve](https://wayve.ai/)、[Momenta](https://www.momenta.cn/)、[地平线](https://www.horizon.auto/)、[文远知行](https://www.weride.ai/)、[百度 Apollo](https://apollo.auto/)**：自动驾驶感知、规划、端到端模型、数据闭环；并非都在开发人形机器人
+- **[Waymo](https://waymo.com/research/)、[Wayve](https://wayve.ai/)、[Momenta](https://www.momenta.cn/)、[地平线](https://www.horizon.auto/)、[文远知行](https://www.weride.ai/)、[百度 Apollo](https://apollo.auto/)**：自动驾驶感知、规划、端到端模型、数据闭环
 - **[小米 Robotics](https://robotics.xiaomi.com/)**：CyberOne / CyberDog、Xiaomi-Robotics 系列 VLA、世界模型与后训练
 - **[vivo 机器人 Lab](https://www.vivo.com.cn/brand/news/detail?id=1299&type=1)**：机器人“大脑”和“眼睛”、AI、空间感知、家庭机器人
 - **[荣耀 HONOR](https://www.honor.com/global/news/honor-mwc2026-launch/)**：Robot Phone、人形机器人展示，消费电子与具身交互
 - **[Apple Machine Learning Research](https://machinelearning.apple.com/research/)**：[ELEGNT](https://machinelearning.apple.com/research/elegnt-expressive-functional-movement)、3D、交互、端侧智能与机器人研究
-- **[OPPO](https://www.oppo.com/en/newsroom/stories/oppo-uses-robotics-to-empower-product-innovation/)、[华为](https://www.huawei.com/)**：前者已有机器人辅助产品测试案例，后者可关注计算、AI 与智能汽车生态；不将二者直接归为已发布通用机器人本体的公司
+- **[OPPO](https://www.oppo.com/en/newsroom/stories/oppo-uses-robotics-to-empower-product-innovation/)、[华为](https://www.huawei.com/)**：前者有机器人辅助产品测试案例，后者可关注计算、AI 与智能汽车生态
 
 #### 高校实验室
 
@@ -394,15 +402,15 @@ ICL、RSI、仿真与真机数据结合等也都是值得继续探索的思路�
 | --- | --- |
 | [Richard Sutton](http://incompleteideas.net/)、[Andrew Barto](https://people.cs.umass.edu/~barto/) | RL 奠基、TD Learning、经典教材 |
 | [David Silver](https://www.davidsilver.uk/) | AlphaGo / AlphaZero、RL 与搜索 |
-| [John Schulman](https://joschu.net/) | TRPO、PPO；OpenAI 联合创始人，曾共同负责后训练团队，现 [Thinking Machines Lab](https://thinkingmachines.ai/) 联合创始人兼首席科学家，Pieter Abbeel 的博士生 |
-| [Pieter Abbeel](https://abbeel.berkeley.edu/brief_bio.html) | UC Berkeley 教授；逆强化学习、模仿学习、Robot Learning；[曾在 OpenAI 任职](https://chai.berkeley.edu/people/pieter-abbeel/)（2016–2017），Covariant 联合创始人、Amazon Scholar |
+| [John Schulman](https://joschu.net/) | TRPO、PPO；OpenAI 联合创始人，曾共同负责后训练团队，[Thinking Machines Lab](https://thinkingmachines.ai/) 联合创始人兼首席科学家，Pieter Abbeel 的博士生 |
+| [Pieter Abbeel](https://vcresearch.berkeley.edu/faculty/pieter-abbeel) | UC Berkeley 教授；逆强化学习、模仿学习、Robot Learning；[曾在 OpenAI 任职](https://people.eecs.berkeley.edu/~pabbeel/contact.html)（2016–2017），Covariant 联合创始人、Amazon Scholar |
 | [Sergey Levine](https://people.eecs.berkeley.edu/~svlevine/) | UC Berkeley 教授，[RAIL](https://rail.eecs.berkeley.edu/)；深度 RL、离线 RL、机器人策略，Physical Intelligence 联合创始人 |
 | [Chelsea Finn](https://ai.stanford.edu/~cbfinn/) | Stanford 教授，[IRIS Lab](https://irislab.stanford.edu/)；MAML、Meta Learning、Robot Learning，Physical Intelligence 联合创始人，Tony Zhao 的博士导师 |
 | [Shuran Song](https://shurans.github.io/) | Stanford 教授，3D 感知、Diffusion Policy、UMI、机器人操作 |
-| [Tony Zhao](https://tonyzhaozh.github.io/) | [ALOHA / ACT](https://tonyzhaozh.github.io/aloha/)、低成本双臂操作，Sunday Robotics 联合创始人兼 CEO |
+| [Tony Zhao](https://tonyzhaozh.github.io/) | [ALOHA / ACT](https://tonyzhaozh.github.io/aloha/)、低成本双臂操作，[Sunday Robotics](https://www.sunday.ai/company) 联合创始人兼 CEO |
 | [迟宬 Cheng Chi](https://cheng-chi.github.io/) | [Diffusion Policy](https://diffusion-policy.cs.columbia.edu/)、[UMI](https://umi-gripper.github.io/)，Sunday Robotics 联合创始人兼 CTO |
 | [Pete Florence](https://www.peteflorence.com/) | 视觉操作、机器人策略与基础模型 |
-| [Deepak Pathak](https://deepakpathak.com/) | CMU 教授，自监督学习、探索、机器人运动与适应；Skild AI 联合创始人兼 CEO |
+| [Deepak Pathak](https://deepakpathak.com/) | CMU 副教授，自监督学习、探索、机器人运动与适应；Skild AI 联合创始人兼 CEO |
 | [Xue Bin Peng](https://xbpeng.github.io/) | DeepMimic、物理角色控制、运动学习 |
 | [何泰然 Tairan He](https://tairanhe.com/) | 人形机器人、Sim2Real、全身控制与运动策略 |
 | [迮炎杰 Yanjie Ze](https://yanjieze.com/) | DP3、视觉运动策略、灵巧手、人形操作 |
@@ -413,7 +421,7 @@ ICL、RSI、仿真与真机数据结合等也都是值得继续探索的思路�
 | [Yuke Zhu](https://www.cs.utexas.edu/~yukez/)、[Jim Fan](https://jimfan.me/)、[石冠亚 Guanya Shi](https://www.gshi.me/) | GEAR、具身基础模型、Agentic Robotics、学习控制（Shi） |
 | [Guanzhi Wang](https://research.nvidia.com/labs/gear/aspire/) | Agent、自动技能探索、ASPIRE |
 
-Pieter Abbeel 的[个人简介](https://abbeel.berkeley.edu/brief_bio.html)很值得看。他的学生后来参与创办了 OpenAI、Physical Intelligence、Skild AI、Perplexity 等公司。沿着这些学者的论文和师承关系去看，会发现今天很多 AI 公司和机器人公司的技术脉络其实是连在一起的。
+Pieter Abbeel 的[个人简介](https://abbeel.berkeley.edu/brief_bio.html)很值得看，也可以参考 [UC Berkeley 的介绍](https://vcresearch.berkeley.edu/faculty/pieter-abbeel)。他的学生后来参与创办了 OpenAI、Physical Intelligence、Skild AI、Perplexity 等公司。沿着这些学者的论文和师承关系去看，会发现今天很多 AI 公司和机器人公司的技术脉络其实是连在一起的。
 
 #### SLAM / 视觉与空间智能
 
