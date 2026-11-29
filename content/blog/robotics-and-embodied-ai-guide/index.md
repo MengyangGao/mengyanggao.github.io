@@ -11,7 +11,7 @@ draft: false
 
 这是我对机器人学和具身智能的认知笔记。
 
-我不把机器人简单定义为人形本体 + VLA。技术在不断发展，从 VLA、WAM 到如今重新受到关注的 Agentic Robotics，研究热点一直在变化。万变不离其宗，机器人是横跨机械、电子电气、计算机与控制的系统工程。
+我不把机器人简单定义为人形本体 + VLA。VLA、World Model、Agentic Robotics 等技术路线正在不断发展、交汇与融合。万变不离其宗，机器人是横跨机械、电子电气、计算机与控制的系统工程。
 
 ## 分类与技术栈
 
@@ -46,6 +46,10 @@ draft: false
                   独立安全监控、限位、故障处理
 ```
 
+感知、规划与控制既可以采用经典算法，也可以采用学习式方法。真正的机器人系统还需要处理标定、通信延迟、控制周期、误差累积、碰撞检测、软硬限位、急停、故障恢复与维护等工程问题。
+
+让机器人完成一次任务，与让机器人长期、稳定、可靠地工作，是两件不同的事情。
+
 交叉应用场景：移动操作、无人机、自动驾驶、群体智能、多机器人协作、工业/物流、家庭服务、医疗/康复/护理、农业、航天等等。
 
 ### 仿真器 / 平台
@@ -71,7 +75,7 @@ python -m mujoco.viewer --mjcf mujoco_menagerie/sharpa_wave/scene_left.xml
 
 也可以通过 `python -m mujoco.viewer` 打开仿真器，手动把 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) 里的场景 XML 拖进去。[MJCF Modeling 文档](https://mujoco.readthedocs.io/en/stable/modeling.html)、[macOS 启动说明](https://mujoco.readthedocs.io/en/stable/python.html)（macOS 上使用 `viewer.launch_passive` 时，需要通过 `mjpython` 运行脚本）。
 
-## 从项目中学习
+## 先做一个能工作的系统
 
 机器人知识跨度太大，更适合围绕 Project 学习，缺什么补什么。先掌握基本的 Python / C++、Linux、Git、线性代数和机器人学知识，然后选择一个具体方向。专业背景不同，起点也不一样：
 
