@@ -9,9 +9,7 @@ draft: false
 
 > 2026.11.28 · [Mengyang Gao](https://gaomengyang.com/)
 
-这是我对机器人学和具身智能的认知笔记，也是一份持续维护的学习资源地图。机器人不简单等同于人形本体 + VLA，而是横跨机械、电子电气、计算机与控制的系统工程。除了 Robot Learning，也值得关注传统机器人算法、通用 AI、Agent 和工程系统。
-
-这篇不是教材，不必从头到尾读完。刚入门可以先看「分类与技术栈」和「怎么学」，有基础的同学可以直接看 Robot Learning、Agentic Robotics，或者按需查阅后面的公司、硬件、研究者和学习资源。更多论文笔记见 [Awesome-Robotics-Embodied-AI](https://github.com/MengyangGao/Awesome-Robotics-Embodied-AI)。
+这是我对机器人学和具身智能的认知笔记。我不把机器人简单定义为人形本体+VLA。因为技术会发展，前年VLA，去年WAM，今年Agentic。万变不离其宗，机器人是横跨机械、电子电气、计算机与控制的系统工程。
 
 ## 分类与技术栈
 
@@ -22,7 +20,7 @@ draft: false
 - Computer Science 计算机：软件、视觉、机器学习、AI Infra；Python / C++、Linux、Git、[PyTorch](https://pytorch.org/)、[JAX](https://jax.dev/)、[CUDA](https://developer.nvidia.com/cuda-toolkit)。
 - Control / Automation 控制与自动化：运动学、动力学、状态估计、反馈控制、优化、系统辨识；线性代数、概率统计、SE(3)、数值优化等是常用基础；[MATLAB](https://www.mathworks.com/products/matlab.html)。
 
-机器人是在物理世界中执行动作的工程系统，可以有不同程度的感知、决策和自主能力。机器人是机电一体化系统的重要子类，但机电一体化并不等同于机器人。按功能和技术方向来分（这些方向并不是互斥的）：
+机器人是在物理世界中执行动作的工程系统，可以有不同程度的感知、决策和自主能力。按功能和技术方向来分：
 
 - **Perception / State Estimation 感知与状态估计**：机器人怎么知道自己在哪里、周围有什么？
   - 视觉与空间感知：RGB/RGB-D、点云、检测、分割、6D Pose、3D 重建、标定。[OpenCV](https://opencv.org/)、[Open3D](https://www.open3d.org/)、[PCL](https://pointclouds.org/)、[Grounding DINO](https://github.com/IDEA-Research/GroundingDINO)、[SAM 2](https://github.com/facebookresearch/sam2)、[DINOv3](https://github.com/facebookresearch/dinov3)、[FoundationPose](https://github.com/NVlabs/FoundationPose)。
@@ -45,8 +43,6 @@ draft: false
   └──────────┴────── 传感器、状态与执行反馈 ─────┴──────────────┘
                   独立安全监控、限位、故障处理
 ```
-
-其中模型和控制器可以是学习式的，也可以是传统算法。对工程系统而言，还要考虑标定、通信延迟、控制周期、误差累积、急停、软硬限位、碰撞检测、故障恢复和维护。机器人一次跑通与长期稳定工作是两件不同的事情。
 
 交叉应用场景：移动操作、无人机、自动驾驶、群体智能、多机器人协作、工业/物流、家庭服务、医疗/康复/护理、农业、航天等等。
 
@@ -73,7 +69,7 @@ python -m mujoco.viewer --mjcf mujoco_menagerie/sharpa_wave/scene_left.xml
 
 也可以通过 `python -m mujoco.viewer` 打开仿真器，手动把 [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie) 里的场景 XML 拖进去。[MJCF Modeling 文档](https://mujoco.readthedocs.io/en/stable/modeling.html)、[macOS 启动说明](https://mujoco.readthedocs.io/en/stable/python.html)（必要时使用 `mjpython`）。
 
-## 怎么学？先做一个能工作的系统
+## 从项目中学习
 
 不建议一开始花几个月把所有数学、课程和论文学完，再开始做机器人。机器人知识跨度太大，更适合围绕 Project 学习，缺什么补什么。可以先具备一定的 Python / C++、Linux、Git、线性代数和基本机器人学知识，然后选择一个具体方向。专业背景不同，起点也不一样：
 
