@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-23T08:34:07.441Z",
+  "generated_at": "2026-11-30T09:25:46.248Z",
   "github": {
     "repos": {
       "MengyangGao/visual_servo_tracking": {
@@ -30,20 +30,6 @@
           }
         ]
       },
-      "MengyangGao/Awesome-Robotics-Embodied-AI": {
-        "url": "https://github.com/MengyangGao/Awesome-Robotics-Embodied-AI",
-        "full_name": "MengyangGao/Awesome-Robotics-Embodied-AI",
-        "description": "My notes on Robotics and Embodied AI.",
-        "stars": 17,
-        "forks": 2,
-        "created_at": "2024-11-18T15:54:46Z",
-        "updated_at": "2026-07-27T08:06:24Z",
-        "pushed_at": "2026-04-03T00:11:15Z",
-        "homepage": "",
-        "topics": [],
-        "top_languages": [],
-        "language_stats": []
-      },
       "MengyangGao/LLM-Robot": {
         "url": "https://github.com/MengyangGao/LLM-Robot",
         "full_name": "MengyangGao/LLM-Robot",
@@ -52,7 +38,7 @@
         "forks": 10,
         "created_at": "2024-05-05T12:32:19Z",
         "updated_at": "2026-10-10T08:59:08Z",
-        "pushed_at": "2024-05-31T06:28:14Z",
+        "pushed_at": "2026-11-26T13:51:41Z",
         "homepage": null,
         "topics": [],
         "top_languages": [
@@ -61,7 +47,7 @@
         "language_stats": [
           {
             "name": "Python",
-            "bytes": 20812,
+            "bytes": 78231,
             "ratio": 100
           }
         ]
@@ -70,10 +56,10 @@
         "url": "https://github.com/MengyangGao/hand_exoskeleton",
         "full_name": "MengyangGao/hand_exoskeleton",
         "description": "A low-cost 6DoF hand exoskeleton using linkage and tendon mechanism under ESP32.  一个低成本6自由度的手部外骨骼，用连杆驱动四指，用线驱模拟肌腱机制驱动大拇指，主控是ESP32，动力源是七个SC09总线舵机，可以承载大于20N的负载。",
-        "stars": 126,
+        "stars": 127,
         "forks": 13,
         "created_at": "2024-05-26T09:19:11Z",
-        "updated_at": "2026-11-19T14:57:11Z",
+        "updated_at": "2026-11-27T16:18:51Z",
         "pushed_at": "2026-06-03T15:53:12Z",
         "homepage": "",
         "topics": [],
@@ -94,6 +80,20 @@
           }
         ]
       },
+      "MengyangGao/Awesome-Robotics-Embodied-AI": {
+        "url": "https://github.com/MengyangGao/Awesome-Robotics-Embodied-AI",
+        "full_name": "MengyangGao/Awesome-Robotics-Embodied-AI",
+        "description": "My notes on Robotics and Embodied AI.",
+        "stars": 17,
+        "forks": 2,
+        "created_at": "2024-11-18T15:54:46Z",
+        "updated_at": "2026-07-27T08:06:24Z",
+        "pushed_at": "2026-04-03T00:11:15Z",
+        "homepage": "",
+        "topics": [],
+        "top_languages": [],
+        "language_stats": []
+      },
       "MengyangGao/gzic.online": {
         "url": "https://github.com/MengyangGao/gzic.online",
         "full_name": "MengyangGao/gzic.online",
@@ -104,6 +104,20 @@
         "updated_at": "2026-09-22T12:25:47Z",
         "pushed_at": "2024-09-08T09:21:37Z",
         "homepage": "https://scut.wiki",
+        "topics": [],
+        "top_languages": [],
+        "language_stats": []
+      },
+      "MengyangGao/flying.gzic.online": {
+        "url": "https://github.com/MengyangGao/flying.gzic.online",
+        "full_name": "MengyangGao/flying.gzic.online",
+        "description": "华南理工大学飞跃手册",
+        "stars": 37,
+        "forks": 3,
+        "created_at": "2023-08-09T04:15:02Z",
+        "updated_at": "2026-10-18T13:54:33Z",
+        "pushed_at": "2024-04-21T16:21:55Z",
+        "homepage": "https://flying.gzic.online",
         "topics": [],
         "top_languages": [],
         "language_stats": []
@@ -141,20 +155,6 @@
             "ratio": 5.7
           }
         ]
-      },
-      "MengyangGao/flying.gzic.online": {
-        "url": "https://github.com/MengyangGao/flying.gzic.online",
-        "full_name": "MengyangGao/flying.gzic.online",
-        "description": "华南理工大学飞跃手册",
-        "stars": 37,
-        "forks": 3,
-        "created_at": "2023-08-09T04:15:02Z",
-        "updated_at": "2026-10-18T13:54:33Z",
-        "pushed_at": "2024-04-21T16:21:55Z",
-        "homepage": "https://flying.gzic.online",
-        "topics": [],
-        "top_languages": [],
-        "language_stats": []
       },
       "MengyangGao/infoMatrix": {
         "url": "https://github.com/MengyangGao/infoMatrix",
@@ -204,7 +204,7 @@
         "forks": 0,
         "created_at": "2026-01-03T09:56:03Z",
         "updated_at": "2026-11-09T07:38:42Z",
-        "pushed_at": "2026-11-16T07:38:30Z",
+        "pushed_at": "2026-11-29T02:25:30Z",
         "homepage": "https://gaomengyang.com/",
         "topics": [],
         "top_languages": [
@@ -240,8 +240,36 @@
     "buckets": {
       "robotics": {
         "count": 4,
-        "total_stars": 200,
+        "total_stars": 201,
         "recent": [
+          {
+            "url": "https://github.com/MengyangGao/LLM-Robot",
+            "full_name": "MengyangGao/LLM-Robot",
+            "name": "LLM-Robot",
+            "description": "Use LLM to understand user input and control the robot under ROS",
+            "stars": 47,
+            "forks": 10,
+            "language": "Python",
+            "topics": [],
+            "created_at": "2024-05-05T12:32:19Z",
+            "updated_at": "2026-10-10T08:59:08Z",
+            "pushed_at": "2026-11-26T13:51:41Z",
+            "homepage": "",
+            "top_languages": [
+              "Python"
+            ],
+            "language_stats": [
+              {
+                "name": "Python",
+                "bytes": 78231,
+                "ratio": 100
+              }
+            ],
+            "bucket": "robotics",
+            "readme_excerpt": "Use LLM to understand user input and control the robot under ROS",
+            "readme_image": "https://raw.githubusercontent.com/MengyangGao/LLM-Robot/main/examples/mujoco_camera.png",
+            "readme_image_local": "/assets/images/repos/MengyangGao__LLM-Robot.png"
+          },
           {
             "url": "https://github.com/MengyangGao/visual_servo_tracking",
             "full_name": "MengyangGao/visual_servo_tracking",
@@ -281,12 +309,12 @@
             "full_name": "MengyangGao/hand_exoskeleton",
             "name": "hand_exoskeleton",
             "description": "A low-cost 6DoF hand exoskeleton using linkage and tendon mechanism under ESP32.  一个低成本6自由度的手部外骨骼，用连杆驱动四指，用线驱模拟肌腱机制驱动大拇指，主控是ESP32，动力源是七个SC09总线舵机，可以承载大于20N的负载。",
-            "stars": 126,
+            "stars": 127,
             "forks": 13,
             "language": "C",
             "topics": [],
             "created_at": "2024-05-26T09:19:11Z",
-            "updated_at": "2026-11-19T14:57:11Z",
+            "updated_at": "2026-11-27T16:18:51Z",
             "pushed_at": "2026-06-03T15:53:12Z",
             "homepage": "",
             "top_languages": [
@@ -329,34 +357,6 @@
             "readme_excerpt": "My notes on Robotics and Embodied AI.",
             "readme_image": "https://raw.githubusercontent.com/MengyangGao/Awesome-Robotics-Embodied-AI/main/assets/rt2_overview.png",
             "readme_image_local": "/assets/images/repos/MengyangGao__Awesome-Robotics-Embodied-AI.png"
-          },
-          {
-            "url": "https://github.com/MengyangGao/LLM-Robot",
-            "full_name": "MengyangGao/LLM-Robot",
-            "name": "LLM-Robot",
-            "description": "Use LLM to understand user input and control the robot under ROS",
-            "stars": 47,
-            "forks": 10,
-            "language": "Python",
-            "topics": [],
-            "created_at": "2024-05-05T12:32:19Z",
-            "updated_at": "2026-10-10T08:59:08Z",
-            "pushed_at": "2024-05-31T06:28:14Z",
-            "homepage": "",
-            "top_languages": [
-              "Python"
-            ],
-            "language_stats": [
-              {
-                "name": "Python",
-                "bytes": 20812,
-                "ratio": 100
-              }
-            ],
-            "bucket": "robotics",
-            "readme_excerpt": "Use LLM to understand user input and control the robot under ROS",
-            "readme_image": "https://raw.githubusercontent.com/MengyangGao/LLM-Robot/main/images/figure0_running.jpg",
-            "readme_image_local": "/assets/images/repos/MengyangGao__LLM-Robot.jpg"
           }
         ]
       },
@@ -375,7 +375,7 @@
             "topics": [],
             "created_at": "2026-01-03T09:56:03Z",
             "updated_at": "2026-11-09T07:38:42Z",
-            "pushed_at": "2026-11-16T07:38:30Z",
+            "pushed_at": "2026-11-29T02:25:30Z",
             "homepage": "https://gaomengyang.com/",
             "top_languages": [
               "TypeScript",
