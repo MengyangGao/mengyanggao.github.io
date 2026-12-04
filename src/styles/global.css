@@ -976,6 +976,11 @@ html[data-theme='dark'] .media-stat-github {
   margin: 1rem 0;
 }
 
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
 .article-prose pre,
 .about-prose pre {
   margin: 0.72rem 0;

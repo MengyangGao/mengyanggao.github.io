@@ -3,6 +3,7 @@ import { access, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import astroConfig from '../astro.config.mjs';
 import { parseHomeMarkdown } from '../src/lib/home-content-source.js';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -221,4 +222,23 @@ test('localized section copy is present in generated pages', async () => {
       }
     }
   }
+});
+
+test('Markdown renders inline and display math while preserving literal dollars', async () => {
+  const renderer = await astroConfig.markdown.processor.createRenderer({ syntaxHighlight: false });
+  const { code } = await renderer.render([
+    'Inline: $x^2$.',
+    '',
+    '$$',
+    String.raw`\tau = K_p(q_d-q)`,
+    '$$',
+    '',
+    String.raw`Price: \$20. Code: ` + '`$HOME`.',
+  ].join('\n'));
+
+  assert.match(code, /Inline: <span class="katex">.*?<math[^>]*><semantics><mrow><msup>/);
+  assert.match(code, /class="katex-display"/);
+  assert.match(code, /<math[^>]*display="block"/);
+  assert.doesNotMatch(code, /katex-error|\$\$/);
+  assert.match(code, /Price: \$20\. Code: <code>\$HOME<\/code>/);
 });

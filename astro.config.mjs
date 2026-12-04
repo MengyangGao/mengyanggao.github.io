@@ -1,5 +1,7 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import rehypeKatex from 'rehype-katex';
+import remarkMath from 'remark-math';
 import { unified } from '@astrojs/markdown-remark';
 import remarkFigureCaptions from './src/lib/remark-figure-captions.mjs';
 
@@ -14,6 +16,9 @@ export default defineConfig({
   trailingSlash: 'ignore',
   integrations: [sitemap()],
   markdown: {
-    processor: unified({ remarkPlugins: [remarkFigureCaptions] })
+    processor: unified({
+      remarkPlugins: [remarkMath, remarkFigureCaptions],
+      rehypePlugins: [rehypeKatex]
+    })
   }
 });
