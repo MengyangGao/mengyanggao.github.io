@@ -1,47 +1,27 @@
 import { readFileSync } from 'node:fs';
-import { parse } from 'yaml';
+import { parseFrontmatter } from '@astrojs/markdown-remark';
+import { homeSchema, pagesSchema } from './content-schema.ts';
 
-const FRONTMATTER_PATTERN = /^---\s*\n([\s\S]*?)\n---(?:\s*\n|$)/;
-const LANGUAGE_HEADING_PATTERN = /^##\s+(en|zhHans|zhHant)\s*$/gm;
-
-function parseAboutSections(body, sourceLabel) {
-  const matches = [...body.matchAll(LANGUAGE_HEADING_PATTERN)];
-  const about = { en: '', zhHans: '', zhHant: '' };
-
-  for (let index = 0; index < matches.length; index += 1) {
-    const match = matches[index];
-    const language = match[1];
-    const start = match.index + match[0].length;
-    const end = matches[index + 1]?.index ?? body.length;
-    about[language] = body.slice(start, end).trim();
-  }
-
-  for (const language of Object.keys(about)) {
-    if (!about[language]) {
-      throw new Error(`${sourceLabel} must include a non-empty \"## ${language}\" section`);
-    }
-  }
-
-  return about;
-}
-
+// The three level-two headings are the author's Markdown editing format.
 export function parseHomeMarkdown(source, sourceLabel = 'home.md') {
-  const frontmatter = source.match(FRONTMATTER_PATTERN);
-  if (!frontmatter) {
-    throw new Error(`${sourceLabel} must start with YAML frontmatter`);
+  const { frontmatter, content } = parseFrontmatter(source);
+  const headings = [...content.matchAll(/^##[ \t]+(en|zhHans|zhHant)[ \t]*\r?$/gm)];
+  const about = Object.fromEntries(headings.map((heading, index) => [
+    heading[1], content.slice(heading.index + heading[0].length, headings[index + 1]?.index).trim(),
+  ]));
+  if (headings.length !== 3 || Object.keys(about).length !== 3) {
+    throw new Error(`${sourceLabel} must have exactly one section for en, zhHans and zhHant`);
   }
-
-  const config = parse(frontmatter[1]);
-  if (!config || typeof config !== 'object' || Array.isArray(config)) {
-    throw new Error(`${sourceLabel} frontmatter must be a YAML object`);
-  }
-
-  return {
-    ...config,
-    about: parseAboutSections(source.slice(frontmatter[0].length), sourceLabel),
-  };
+  return homeSchema.parse({ ...frontmatter, about });
 }
 
-export function readHomeMarkdownFile(filePath) {
-  return parseHomeMarkdown(readFileSync(filePath, 'utf8'), filePath);
+export function parseSiteContent(homeSource, pageSource) {
+  return { home: parseHomeMarkdown(homeSource), pages: pagesSchema.parse(JSON.parse(pageSource)) };
+}
+
+export function loadSiteContent(root) {
+  return parseSiteContent(
+    readFileSync(`${root}/home/home.md`, 'utf8'),
+    readFileSync(`${root}/pages/pages.json`, 'utf8'),
+  );
 }

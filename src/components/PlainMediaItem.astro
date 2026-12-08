@@ -2,12 +2,13 @@
 import type { LocalizedText } from '../lib/site-content';
 import type { CardStat, LanguageStat } from '../lib/page-helpers';
 import LocalizedTextView from './LocalizedText.astro';
+import PreviewImage from './PreviewImage.astro';
 import MediaStatIcon from './MediaStatIcon.astro';
 
 interface Props {
   title: string;
   description?: string;
-  localizedTitle?: LocalizedText;
+  titleLang?: string;
   href?: string;
   image?: string | null;
   secondaryUrl?: string;
@@ -21,7 +22,7 @@ interface Props {
 const {
   title,
   description = '',
-  localizedTitle = null,
+  titleLang,
   href = '#',
   image = null,
   secondaryUrl = '',
@@ -42,7 +43,7 @@ const isLocalizedValue = (value: unknown): value is LocalizedText =>
       <div class="plain-media-figure">
         {
           image ? (
-            <img class="plain-media-thumb" src={image} alt={`${title} cover`} loading="lazy" />
+            <PreviewImage class="plain-media-thumb" src={image} alt="" />
           ) : (
             <div class="plain-media-thumb plain-media-thumb-placeholder" aria-hidden="true"></div>
           )
@@ -54,11 +55,12 @@ const isLocalizedValue = (value: unknown): value is LocalizedText =>
     <h3 class="plain-media-title">
       <a
         class="plain-media-link"
+        lang={titleLang}
         href={href}
         target={external ? '_blank' : undefined}
         rel={external ? 'noopener noreferrer' : undefined}
       >
-        {localizedTitle ? <LocalizedTextView text={localizedTitle} /> : title}
+        {title}
       </a>
     </h3>
     {secondaryUrl && <p class="plain-media-url">{secondaryUrl}</p>}

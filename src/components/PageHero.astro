@@ -17,9 +17,9 @@ const showDescription = Boolean(
   <h1><LocalizedTextView text={title} /></h1>
   {showDescription && description && (
     <>
-      <p class="lang-en">{description.en}</p>
-      <p class="lang-zh-hans">{description.zhHans}</p>
-      <p class="lang-zh-hant">{description.zhHant}</p>
+      <p class="lang-en" lang="en">{description.en}</p>
+      <p class="lang-zh-hans" lang="zh-Hans">{description.zhHans}</p>
+      <p class="lang-zh-hant" lang="zh-Hant">{description.zhHant}</p>
     </>
   )}
 </section>

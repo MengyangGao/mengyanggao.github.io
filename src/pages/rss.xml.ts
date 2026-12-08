@@ -25,7 +25,6 @@ export async function GET(context: { site?: URL }) {
     title: `${siteName} RSS`,
     description: 'Timeline feed across blog, robotics, software and music updates.',
     site,
-    items,
-    customData: '<language>zh-CN</language>'
+    items
   });
 }

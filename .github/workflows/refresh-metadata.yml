@@ -8,7 +8,11 @@ on:
       - content/home/home.md
       - tools/fetch-link-metadata.mjs
       - tools/validate-link-metadata.mjs
-      - src/data/schemas/link-metadata.schema.json
+      - src/lib/metadata-schema.js
+      - src/lib/work-id.js
+      - src/lib/home-content-source.js
+      - src/lib/content-schema.ts
+      - content/pages/pages.json
   schedule:
     - cron: '0 1 * * 1'
   workflow_dispatch:
@@ -46,14 +50,14 @@ jobs:
       - name: Commit and push if changed
         id: commit
         run: |
-          if git diff --quiet; then
+          git add src/data/link-metadata.json public/assets/images/repos public/assets/images/portfolio
+          if git diff --cached --quiet; then
             echo "No metadata updates."
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/link-metadata.json public/assets/images/repos public/assets/images/portfolio
           git commit -m "chore(data): refresh external metadata"
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"

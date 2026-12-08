@@ -1,33 +1,17 @@
-import { readFile } from 'node:fs/promises';
-import Ajv from 'ajv';
+import { pathToFileURL } from 'node:url';
+import { access, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { metadataSchema } from '../src/lib/metadata-schema.js';
 
-const METADATA_PATH = process.argv[2] || 'src/data/link-metadata.json';
-const SCHEMA_PATH = process.argv[3] || 'src/data/schemas/link-metadata.schema.json';
-
-async function readJson(path) {
-  const text = await readFile(path, 'utf-8');
-  return JSON.parse(text);
+export async function validateMetadata(cache, publicDir = 'public') {
+  const valid = metadataSchema.parse(cache);
+  await Promise.all(Object.values(valid).flatMap(Object.values).map(async ({ cover_local }) => {
+    if (cover_local) await access(path.join(publicDir, cover_local));
+  }));
+  return valid;
 }
 
-async function main() {
-  const [metadata, schema] = await Promise.all([readJson(METADATA_PATH), readJson(SCHEMA_PATH)]);
-  const ajv = new Ajv({ allErrors: true, strict: false });
-  const validate = ajv.compile(schema);
-  const valid = validate(metadata);
-
-  if (!valid) {
-    console.error(`Metadata schema validation failed for ${METADATA_PATH}`);
-    for (const error of validate.errors || []) {
-      const location = error.instancePath || '/';
-      console.error(`- ${location}: ${error.message}`);
-    }
-    process.exit(1);
-  }
-
-  console.log(`Metadata schema validation passed: ${METADATA_PATH}`);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await validateMetadata(JSON.parse(await readFile('src/data/link-metadata.json', 'utf8')));
+  console.log('Metadata cache verified');
 }
-
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});

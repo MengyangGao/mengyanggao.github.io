@@ -1,844 +1,246 @@
-import { mkdir, readFile, readdir, unlink, writeFile } from 'node:fs/promises';
-import { Buffer } from 'node:buffer';
+import { pathToFileURL } from 'node:url';
+import { access, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { dirname, extname } from 'node:path';
+import sharp from 'sharp';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { parseHomeMarkdown } from '../src/lib/home-content-source.js';
+import { loadSiteContent } from '../src/lib/home-content-source.js';
+import { metadataSchema, repoSchema, videoSchema } from '../src/lib/metadata-schema.js';
+import { workId } from '../src/lib/work-id.js';
+import { validateMetadata } from './validate-link-metadata.mjs';
 
-const UA =
-  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36';
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
-const CONTENT_DIR = process.env.SITE_CONTENT_DIR || 'content';
-
-const OUTPUT_PATH = 'src/data/link-metadata.json';
-const HOME_CONFIG_PATH = `${CONTENT_DIR}/home/home.md`;
-const PUBLIC_IMAGE_ROOT = 'public/assets/images';
-const REQUEST_TIMEOUT_MS = 15_000;
-const REQUEST_MAX_RETRIES = 3;
-
-const DEFAULT_TARGETS = {
-  sections: {
-    robotics: ['https://github.com/MengyangGao/hand_exoskeleton'],
-    software: ['https://github.com/MengyangGao/gzic.online'],
-    music: ['https://www.bilibili.com/video/BV1ZXqfYwEed/'],
-  },
+const cacheFile = 'src/data/link-metadata.json';
+const imageTypes = {
+  'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif',
 };
+const maxImageBytes = 8 * 1024 * 1024;
+const githubHost = 'api.github.com';
 
-const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
-let configuredRepoBuckets = {
-  robotics: new Set(),
-  software: new Set(),
-};
-const fetchStatuses = [];
-let cachedHomeConfig = null;
+const redirectStatuses = new Set([301, 302, 303, 307, 308]);
+const maxRedirects = 3;
 
-function normalizeTargetsConfig(raw) {
-  const config = raw && typeof raw === 'object' ? raw : {};
-  const sections = config.sections && typeof config.sections === 'object' ? config.sections : {};
-  const normalizedSections = {};
-  for (const [key, value] of Object.entries(sections)) {
-    normalizedSections[key] = Array.isArray(value) ? value.map((item) => String(item).trim()).filter(Boolean) : [];
-  }
-  for (const [key, fallback] of Object.entries(DEFAULT_TARGETS.sections)) {
-    if (!Array.isArray(normalizedSections[key]) || normalizedSections[key].length === 0) {
-      normalizedSections[key] = [...fallback];
-    }
-  }
-  return { sections: normalizedSections };
+function permanentError(message) {
+  return Object.assign(new Error(message), { permanent: true });
 }
 
-async function loadHomeConfig() {
-  if (cachedHomeConfig) return cachedHomeConfig;
-
-  try {
-    const text = await readFile(HOME_CONFIG_PATH, 'utf-8');
-    const parsed = parseHomeMarkdown(text, HOME_CONFIG_PATH);
-    cachedHomeConfig = {
-      ...parsed,
-      linkTargets: normalizeTargetsConfig(parsed.linkTargets),
-      selectedWork: Array.isArray(parsed.selectedWork) ? parsed.selectedWork : [],
-    };
-  } catch (error) {
-    console.warn(`[warn] home config fallback (${HOME_CONFIG_PATH}): ${error.message}`);
-    cachedHomeConfig = {
-      linkTargets: normalizeTargetsConfig(DEFAULT_TARGETS),
-      selectedWork: [],
-    };
-  }
-
-  return cachedHomeConfig;
-}
-
-async function loadTargetsConfig() {
-  const home = await loadHomeConfig();
-  return normalizeTargetsConfig(home.linkTargets);
-}
-
-async function fetchWithRetry(url, options = {}) {
-  let lastError = null;
-
-  for (let attempt = 1; attempt <= REQUEST_MAX_RETRIES; attempt += 1) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-    try {
-      const response = await fetch(url, {
-        ...options,
-        signal: controller.signal,
-      });
-
-      clearTimeout(timer);
-
-      if (!response.ok && RETRYABLE_STATUS.has(response.status) && attempt < REQUEST_MAX_RETRIES) {
-        const waitMs = 350 * 2 ** (attempt - 1);
-        await sleep(waitMs);
-        continue;
-      }
-
-      return response;
-    } catch (error) {
-      clearTimeout(timer);
-      lastError = error;
-      if (attempt >= REQUEST_MAX_RETRIES) break;
-      const waitMs = 350 * 2 ** (attempt - 1);
-      await sleep(waitMs);
-    }
-  }
-
-  throw lastError || new Error(`Request failed: ${url}`);
-}
-
-async function fetchJson(url, extraHeaders = {}) {
-  const headers = {
-    Accept: 'application/json',
-    'User-Agent': UA,
-    ...extraHeaders,
-  };
-
-  if (url.includes('api.github.com')) {
+async function request(url, consume, assetHost) {
+  const source = new URL(url);
+  const allowsHost = assetHost ?? (host => host === source.hostname);
+  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+  const headers = { 'User-Agent': 'Mozilla/5.0 (compatible; PersonalSiteMetadata/1.0)' };
+  if (!assetHost && source.hostname === githubHost) {
+    headers.Accept = 'application/vnd.github+json';
     headers['X-GitHub-Api-Version'] = '2022-11-28';
-    if (GITHUB_TOKEN) {
-      headers.Authorization = `Bearer ${GITHUB_TOKEN}`;
-    }
+    if (token) headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetchWithRetry(url, {
-    headers,
-  });
-
-  if (!res.ok) {
-    throw new Error(`Request failed: ${res.status} ${url}`);
-  }
-
-  return {
-    data: await res.json(),
-    headers: res.headers,
-  };
-}
-
-async function fetchText(url) {
-  const res = await fetchWithRetry(url, {
-    headers: {
-      Accept: 'text/html,application/xhtml+xml',
-      'User-Agent': UA,
-    },
-  });
-
-  return {
-    ok: res.ok,
-    status: res.status,
-    text: await res.text(),
-  };
-}
-
-async function downloadBinary(url) {
-  const res = await fetchWithRetry(url, {
-    headers: {
-      'User-Agent': UA,
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`Request failed: ${res.status} ${url}`);
-  }
-  const buffer = await res.arrayBuffer();
-  return Buffer.from(buffer);
-}
-
-async function downloadBinaryWithMeta(url) {
-  const res = await fetchWithRetry(url, {
-    headers: {
-      'User-Agent': UA,
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`Request failed: ${res.status} ${url}`);
-  }
-  const buffer = await res.arrayBuffer();
-  return {
-    buffer: Buffer.from(buffer),
-    contentType: res.headers.get('content-type') || '',
-  };
-}
-
-function extractGithubRepoFromUrl(url) {
-  const raw = String(url || '').trim();
-  const match = raw.match(/^https?:\/\/github\.com\/([^/\s]+\/[^/\s?#]+?)(?:\.git)?\/?$/i);
-  return match ? match[1] : null;
-}
-
-function extractBvidFromUrl(url) {
-  const raw = String(url || '').trim();
-  const match = raw.match(/BV[0-9A-Za-z]+/);
-  return match ? match[0] : null;
-}
-
-function unique(values) {
-  return [...new Set(values.filter(Boolean))];
-}
-
-function topLanguages(languageMap, limit = 4) {
-  const entries = Object.entries(languageMap || {});
-  return entries
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([lang]) => lang);
-}
-
-function languageStats(languageMap, limit = 4) {
-  const entries = Object.entries(languageMap || {}).filter(([, value]) => Number(value) > 0);
-  const total = entries.reduce((sum, [, value]) => sum + Number(value), 0);
-  if (!total) return [];
-  return entries
-    .sort((a, b) => Number(b[1]) - Number(a[1]))
-    .slice(0, limit)
-    .map(([name, bytes]) => ({
-      name,
-      bytes: Number(bytes),
-      ratio: Number(((Number(bytes) / total) * 100).toFixed(1)),
-    }));
-}
-
-function classifyRepo(repoSummary) {
-  if (repoSummary.full_name && configuredRepoBuckets.robotics.has(repoSummary.full_name)) {
-    return 'robotics';
-  }
-  if (repoSummary.full_name && configuredRepoBuckets.software.has(repoSummary.full_name)) {
-    return 'software';
-  }
-  return 'software';
-}
-
-function buildRepoSummary(repo) {
-  return {
-    ...repo,
-    bucket: classifyRepo(repo),
-  };
-}
-
-function buildRepoBuckets(repoSummaries) {
-  const buckets = {
-    robotics: {
-      count: 0,
-      total_stars: 0,
-      recent: [],
-    },
-    software: {
-      count: 0,
-      total_stars: 0,
-      recent: [],
-    },
-  };
-
-  for (const repo of repoSummaries) {
-    const bucketName = repo.bucket || 'software';
-    const bucket = buckets[bucketName] || buckets.software;
-    bucket.count += 1;
-    bucket.total_stars += repo.stars || 0;
-    bucket.recent.push(repo);
-  }
-
-  for (const bucket of Object.values(buckets)) {
-    bucket.recent.sort((a, b) => {
-      const aTs = new Date(a.pushed_at || a.updated_at || 0).getTime();
-      const bTs = new Date(b.pushed_at || b.updated_at || 0).getTime();
-      return bTs - aTs;
-    });
-    bucket.recent = bucket.recent.slice(0, 20);
-  }
-
-  return buckets;
-}
-
-async function readExistingOutput() {
-  try {
-    const text = await readFile(OUTPUT_PATH, 'utf-8');
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
-async function withFallback(label, fn, fallbackValue) {
-  try {
-    const value = await fn();
-    fetchStatuses.push({ label, status: 'ok' });
-    return value;
-  } catch (error) {
-    fetchStatuses.push({ label, status: 'fallback', reason: error.message });
-    console.warn(`[warn] ${label}: ${error.message}`);
-    return fallbackValue;
-  }
-}
-
-function flattenBucketRepos(github = {}) {
-  const buckets = github?.buckets || {};
-  return [buckets?.robotics?.recent || [], buckets?.software?.recent || []].flat().filter(Boolean);
-}
-
-function getBucketChanges(previousRepos = [], currentRepos = []) {
-  const previousMap = new Map(
-    (previousRepos || []).map((repo) => [repo.full_name, `${repo.bucket || ''}`])
-  );
-
-  return (currentRepos || [])
-    .filter((repo) => repo?.full_name)
-    .map((repo) => {
-      const before = previousMap.get(repo.full_name) || null;
-      const after = `${repo.bucket || ''}`;
-      return before && before !== after ? `${repo.full_name}: ${before} -> ${after}` : null;
-    })
-    .filter(Boolean);
-}
-
-async function writeGithubStepSummary(output, previous) {
-  const summaryPath = process.env.GITHUB_STEP_SUMMARY;
-  if (!summaryPath) return;
-
-  const statusRows = fetchStatuses
-    .map((item) => `| ${item.label} | ${item.status} | ${item.reason || '-'} |`)
-    .join('\n');
-  const previousRepos = flattenBucketRepos(previous?.github || {});
-  const currentRepos = flattenBucketRepos(output.github || {});
-  const bucketChanges = getBucketChanges(previousRepos, currentRepos);
-
-  const lines = [
-    '## Metadata Refresh Summary',
-    '',
-    `- Generated at: ${output.generated_at}`,
-    `- GitHub repos tracked: ${currentRepos.length}`,
-    `- Robotics repos: ${output.github.buckets?.robotics?.count || 0}`,
-    `- Software repos: ${output.github.buckets?.software?.count || 0}`,
-    `- Featured Bilibili videos: ${(output.bilibili.featured_videos || []).length}`,
-    '',
-    '### Source Status',
-    '',
-    '| Source | Result | Detail |',
-    '| --- | --- | --- |',
-    statusRows || '| - | - | - |',
-    '',
-    '### Repo Bucket Changes',
-    '',
-  ];
-
-  if (bucketChanges.length) {
-    lines.push(...bucketChanges.map((item) => `- ${item}`));
-  } else {
-    lines.push('- No repo bucket changes.');
-  }
-
-  await writeFile(summaryPath, `${lines.join('\n')}\n`);
-}
-
-async function mapWithConcurrency(items, worker, concurrency = 4) {
-  const results = new Array(items.length);
-  let cursor = 0;
-
-  async function runWorker() {
-    while (cursor < items.length) {
-      const index = cursor;
-      cursor += 1;
-      results[index] = await worker(items[index], index);
-    }
-  }
-
-  const workers = Array.from({ length: Math.min(concurrency, items.length) }, () => runWorker());
-  await Promise.all(workers);
-  return results;
-}
-
-async function getGithubRepo(fullName) {
-  const repo = (await fetchJson(`https://api.github.com/repos/${fullName}`)).data;
-  const languages = (await fetchJson(`https://api.github.com/repos/${fullName}/languages`)).data;
-
-  return {
-    url: repo.html_url,
-    full_name: repo.full_name,
-    description: repo.description,
-    stars: repo.stargazers_count,
-    forks: repo.forks_count,
-    created_at: repo.created_at,
-    updated_at: repo.updated_at,
-    pushed_at: repo.pushed_at,
-    homepage: repo.homepage,
-    topics: repo.topics || [],
-    top_languages: topLanguages(languages),
-    language_stats: languageStats(languages),
-  };
-}
-
-function selectRepoDetail(repo) {
-  if (!repo) return null;
-  return {
-    url: repo.url,
-    full_name: repo.full_name,
-    description: repo.description,
-    stars: repo.stars,
-    forks: repo.forks,
-    created_at: repo.created_at,
-    updated_at: repo.updated_at,
-    pushed_at: repo.pushed_at,
-    homepage: repo.homepage,
-    topics: repo.topics || [],
-    top_languages: repo.top_languages || [],
-    language_stats: repo.language_stats || [],
-  };
-}
-
-function selectVideoInfo(video) {
-  if (!video) return null;
-  return {
-    url: video.url,
-    bvid: video.bvid,
-    title: video.title,
-    description: video.description,
-    cover_image: video.cover_image,
-    pubdate: video.pubdate,
-    stat: video.stat
-      ? {
-          view: video.stat.view,
-          like: video.stat.like,
-          reply: video.stat.reply,
-          favorite: video.stat.favorite,
-          coin: video.stat.coin,
-          share: video.stat.share,
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      const signal = AbortSignal.timeout(12_000);
+      let target = source;
+      for (let redirects = 0; ; redirects += 1) {
+        if (target.protocol !== 'https:' || target.username || target.password || target.port || !allowsHost(target.hostname)) {
+          throw permanentError('Request destination is outside the HTTPS allowlist');
         }
-      : null,
-  };
-}
+        const response = await fetch(target.href, { headers, redirect: 'manual', signal });
+        if (response.ok) return await consume(response);
 
-async function getBilibiliVideo(bvid) {
-  const api = `https://api.bilibili.com/x/web-interface/view?bvid=${bvid}`;
-  const result = (await fetchJson(api)).data;
-  const info = result.data;
+        await response.body?.cancel();
+        if (redirectStatuses.has(response.status)) {
+          const location = response.headers.get('location');
+          if (!location || !URL.canParse(location, target) || redirects >= maxRedirects) {
+            throw permanentError('Invalid or excessive HTTP redirects');
+          }
+          target = new URL(location, target);
+          continue;
+        }
 
-  return {
-    url: `https://www.bilibili.com/video/${bvid}/`,
-    bvid,
-    title: info.title,
-    description: info.desc,
-    cover_image: info.pic || null,
-    pubdate: info.pubdate,
-    stat: {
-      view: info.stat?.view || 0,
-      like: info.stat?.like || 0,
-      reply: info.stat?.reply || 0,
-      favorite: info.stat?.favorite || 0,
-      coin: info.stat?.coin || 0,
-      share: info.stat?.share || 0,
-    },
-  };
-}
-
-async function fetchBilibiliSeries(bvids, previousList = []) {
-  const previousById = new Map((previousList || []).map((item) => [item.bvid, item]));
-  const videos = [];
-
-  for (const bvid of bvids) {
-    const video = selectVideoInfo(
-      await withFallback(
-        `bilibili series video ${bvid}`,
-        () => getBilibiliVideo(bvid),
-        previousById.get(bvid) || null
-      )
-    );
-    if (video) {
-      videos.push(video);
-    }
-  }
-
-  return videos;
-}
-
-async function downloadBilibiliCoverImages(videos) {
-  await mkdir(`${PUBLIC_IMAGE_ROOT}/portfolio`, { recursive: true });
-
-  const coverMap = {};
-  for (let i = 0; i < videos.length; i += 1) {
-    const video = videos[i];
-    if (!video?.cover_image) continue;
-
-    const path = `${PUBLIC_IMAGE_ROOT}/portfolio/bilibili-series-${String(i + 1).padStart(2, '0')}.jpg`;
-    try {
-      const content = await downloadBinary(video.cover_image.replace(/^http:\/\//, 'https://'));
-      await writeFile(path, content);
-      coverMap[video.bvid] = path.replace(/^public/, '');
+        const message = `HTTP ${response.status}`;
+        if (response.status < 500 && ![408, 429].includes(response.status)) throw permanentError(message);
+        throw new Error(message);
+      }
     } catch (error) {
-      console.warn(`[warn] bilibili cover ${video.bvid}: ${error.message}`);
+      if (attempt === 2 || error.permanent) throw error;
+      await sleep(400 * 2 ** attempt);
     }
   }
-
-  return coverMap;
 }
 
-async function downloadPrimaryBilibiliCover(video, previousPath = null) {
-  if (!video?.cover_image) {
-    return previousPath || null;
-  }
+const json = url => request(url, response => response.json());
 
-  await mkdir(`${PUBLIC_IMAGE_ROOT}/portfolio`, { recursive: true });
-  const path = `${PUBLIC_IMAGE_ROOT}/portfolio/bilibili-primary.jpg`;
-
-  try {
-    const content = await downloadBinary(String(video.cover_image).replace(/^http:\/\//, 'https://'));
-    await writeFile(path, content);
-    return path.replace(/^public/, '');
-  } catch (error) {
-    console.warn(`[warn] bilibili primary cover: ${error.message}`);
-    return previousPath || null;
-  }
+function languagesByShare(data) {
+  const entries = Object.entries(data).filter(([, bytes]) => Number.isFinite(bytes) && bytes > 0);
+  const bytes = entries.reduce((total, [, size]) => total + size, 0);
+  return entries.sort(([a, x], [b, y]) => y - x || a.localeCompare(b, 'en')).slice(0, 3)
+    .map(([name, size]) => ({ name, ratio: Math.round(size / bytes * 1000) / 10 }));
 }
 
-function extractReadmeExcerpt(markdown, max = 220) {
-  const text = String(markdown || '')
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/`[^`]*`/g, ' ')
-    .replace(/!\[[^\]]*]\([^)]+\)/g, ' ')
+function plainText(text) {
+  return text.replace(/!\[[^\]]*\]\([^)]+\)/g, '')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/\*\*([^*\n]+)\*\*/g, '$1')
-    .replace(/\*([^*\n]+)\*/g, '$1')
-    .replace(/__([^_\n]+)__/g, '$1')
-    .replace(/_([^_\n]+)_/g, '$1')
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/^>\s?/gm, '')
-    .replace(/^\s*[-*+]\s+/gm, '')
-    .replace(/\r/g, '');
-
-  const paragraph = text
-    .split(/\n{2,}/)
-    .map((line) => line.replace(/\n/g, ' ').replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
-    .find((line) => line.length >= 35) || null;
-
-  if (!paragraph) return null;
-  if (paragraph.length <= max) return paragraph;
-  return `${paragraph.slice(0, max - 1)}…`;
+    .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, '$1$2')
+    .replace(/\s+/g, ' ').trim();
 }
 
-function resolveReadmeImageUrl(raw, downloadUrl, fullName) {
-  if (!raw) return null;
-  const clean = String(raw).trim().replace(/^<|>$/g, '').split(/\s+/)[0];
-  if (!clean) return null;
-
-  if (/^https?:\/\//i.test(clean)) return clean;
-  if (clean.startsWith('//')) return `https:${clean}`;
-
-  const basePrefix = downloadUrl ? downloadUrl.replace(/[^/]*$/, '') : null;
-  if (basePrefix) {
-    const normalized = clean.startsWith('/') ? `.${clean}` : clean;
-    try {
-      return new URL(normalized, basePrefix).toString();
-    } catch {
-      // keep fallback below
-    }
-  }
-
-  return `https://raw.githubusercontent.com/${fullName}/HEAD/${clean.replace(/^\/+/, '')}`;
-}
-
-function extractReadmeImage(markdown, downloadUrl, fullName) {
-  const match = String(markdown || '').match(/!\[[^\]]*]\(([^)\n]+)\)/);
-  if (!match?.[1]) return null;
-  return resolveReadmeImageUrl(match[1], downloadUrl, fullName);
-}
-
-function extensionFromContentType(contentType) {
-  const type = String(contentType || '').toLowerCase();
-  if (type.includes('image/png')) return 'png';
-  if (type.includes('image/jpeg')) return 'jpg';
-  if (type.includes('image/webp')) return 'webp';
-  if (type.includes('image/gif')) return 'gif';
-  if (type.includes('image/svg')) return 'svg';
-  return null;
-}
-
-function extensionFromUrl(url) {
+async function fallback(label, operation, previous) {
   try {
-    const pathname = new URL(url).pathname.toLowerCase();
-    const match = pathname.match(/\.([a-z0-9]+)$/);
-    if (!match?.[1]) return null;
-    const ext = match[1];
-    if (['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(ext)) {
-      return ext === 'jpeg' ? 'jpg' : ext;
-    }
-  } catch {
-    return null;
+    return await operation();
+  } catch (error) {
+    console.warn(`${label}: ${error.message}; ${previous == null ? 'no cached value' : 'using cached value'}`);
+    return previous;
   }
-  return null;
 }
 
-function isMirrorableRepoPreview(url, contentType = '') {
-  const ext = extensionFromContentType(contentType) || extensionFromUrl(url);
-  return ext ? ext !== 'svg' : true;
+async function fetchRepo(id, previous) {
+  const url = `https://${githubHost}/repos/${id}`;
+  const repo = await fallback(`GitHub ${id}`, async () => {
+    const source = await json(url);
+    return repoSchema.parse({
+      full_name: source.full_name, url: source.html_url, description: plainText(source.description ?? ''),
+      created_at: source.created_at, updated_at: source.updated_at, pushed_at: source.pushed_at,
+      stars: source.stargazers_count, forks: source.forks_count,
+      languages: [], cover_url: previous?.cover_url ?? null, cover_local: previous?.cover_local ?? null,
+    });
+  }, previous);
+  if (!repo || repo === previous) return repo;
+
+  const [languages, readme] = await Promise.all([
+    fallback(`GitHub languages ${id}`, async () => languagesByShare(await json(`${url}/languages`)), previous?.languages ?? []),
+    fallback(`GitHub README ${id}`, async () => {
+      const data = await json(`${url}/readme`);
+      return {
+        base: data.download_url || `https://raw.githubusercontent.com/${repo.full_name}/HEAD/README.md`,
+        text: data.content && data.encoding === 'base64'
+          ? Buffer.from(data.content, 'base64').toString('utf8')
+          : data.download_url ? await request(data.download_url, response => response.text(), allowedAssetHost) : '',
+      };
+    }, null),
+  ]);
+  repo.languages = languages;
+  if (readme) {
+    const firstImage = /!\[[^\]]*\]\(\s*<?([^\s)>]+)/.exec(readme.text)?.[1];
+    const relative = firstImage?.replace(/^\/(?!\/)/, './');
+    const image = relative && URL.canParse(relative, readme.base) ? new URL(relative, readme.base) : null;
+    const preview = `https://opengraph.githubassets.com/1/${repo.full_name}`;
+    repo.cover_url = image && image.protocol === 'https:' && !image.pathname.endsWith('.svg') ? image.href : preview;
+    const excerpt = readme.text.split(/\n\s*\n/).map(plainText).find(line => line.length >= 35);
+    repo.description ||= excerpt?.slice(0, 220) || previous?.description || '';
+  } else {
+    repo.description ||= previous?.description || '';
+  }
+  return repo;
 }
 
-async function mirrorRepoPreviewImages(repoSummaries, previousSummaries = []) {
-  await mkdir(`${PUBLIC_IMAGE_ROOT}/repos`, { recursive: true });
+async function fetchVideo(id, previous) {
+  return fallback(`Bilibili ${id}`, async () => {
+    const { code, data } = await json(`https://api.bilibili.com/x/web-interface/view?bvid=${id}`);
+    if (code !== 0 || data?.bvid !== id) throw new Error(`Unexpected API response (${code})`);
+    return videoSchema.parse({
+      title: data.title, url: `https://www.bilibili.com/video/${id}/`, description: data.desc ?? '',
+      pubdate: data.pubdate, view: data.stat?.view, like: data.stat?.like,
+      cover_url: data.pic?.replace(/^http:/, 'https:') || null, cover_local: previous?.cover_local ?? null,
+    });
+  }, previous);
+}
 
-  const previousMap = new Map((previousSummaries || []).map((repo) => [repo.full_name, repo]));
-  const mirrored = new Map();
+function allowedAssetHost(host) {
+  return ['github.com', 'githubusercontent.com', 'githubassets.com', 'hdslb.com', 'creativecommons.org']
+    .some(domain => host === domain || host.endsWith(`.${domain}`));
+}
 
-  const candidates = (repoSummaries || [])
-    .filter((repo) => repo?.full_name && repo?.readme_image)
-    .sort((a, b) => {
-      const aTs = new Date(a.pushed_at || a.updated_at || 0).getTime();
-      const bTs = new Date(b.pushed_at || b.updated_at || 0).getTime();
-      return bTs - aTs;
-    })
-    .slice(0, 30);
+export async function downloadCover(url) {
+  const source = new URL(url);
+  if (source.protocol === 'http:') source.protocol = 'https:';
+  return request(source.href, async response => {
+    const extension = imageTypes[response.headers.get('content-type')?.split(';')[0]];
+    if (!extension || Number(response.headers.get('content-length')) > maxImageBytes) {
+      await response.body?.cancel();
+      throw new Error('Unsupported or oversized cover');
+    }
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.length;
+      if (size > maxImageBytes) throw new Error('Oversized cover');
+      chunks.push(chunk);
+    }
+    const bytes = Buffer.concat(chunks);
+    const signatures = {
+      png: () => bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')),
+      jpg: () => bytes.subarray(0, 3).equals(Buffer.from('ffd8ff', 'hex')),
+      gif: () => /^GIF8[79]a$/.test(bytes.toString('ascii', 0, 6)),
+      webp: () => bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP',
+      avif: () => bytes.toString('ascii', 4, 12) === 'ftypavif',
+    };
+    if (!signatures[extension]()) throw new Error('Invalid cover signature');
+    await sharp(bytes, { animated: extension === 'gif' || extension === 'webp', limitInputPixels: 100_000_000 })
+      .resize(1, 1).webp().toBuffer();
+    return { bytes, extension };
+  }, allowedAssetHost);
+}
 
-  await mapWithConcurrency(candidates, async (repo) => {
-    const previousRepo = previousMap.get(repo.full_name) || null;
-    const fallbackLocal =
-      previousRepo?.readme_image_local && !String(previousRepo.readme_image_local).toLowerCase().endsWith('.svg')
-        ? previousRepo.readme_image_local
-        : null;
-    try {
-      const { buffer, contentType } = await downloadBinaryWithMeta(repo.readme_image);
-      if (!isMirrorableRepoPreview(repo.readme_image, contentType)) {
-        mirrored.set(repo.full_name, null);
+async function atomicWrite(file, data) {
+  const bytes = Buffer.from(data);
+  const previous = await readFile(file).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  if (previous?.equals(bytes)) return;
+  const temporary = `${file}.${randomUUID()}.tmp`;
+  await mkdir(dirname(file), { recursive: true });
+  try {
+    await writeFile(temporary, bytes);
+    await rename(temporary, file);
+  } finally {
+    await rm(temporary, { force: true });
+  }
+}
+
+async function mirrorCover(platform, id, entry) {
+  const previousPath = entry.cover_local;
+  if (previousPath) {
+    entry.cover_local = await access(`public${previousPath}`).then(() => previousPath, () => null);
+  }
+  if (!entry.cover_url) return;
+  const image = await fallback(`Cover ${id}`, () => downloadCover(entry.cover_url), null);
+  if (!image) return;
+  const folder = platform === 'github' ? 'repos' : 'portfolio';
+  const legacyPath = entry.cover_local && extname(entry.cover_local) === `.${image.extension}` ? entry.cover_local : null;
+  const path = legacyPath || `/assets/images/${folder}/${id.replace('/', '__')}.${image.extension}`;
+  await atomicWrite(`public${path}`, image.bytes);
+  entry.cover_local = path;
+}
+
+export async function refreshMetadata(home, previous, mirror = mirrorCover) {
+  const urls = [...Object.values(home.linkTargets.sections).flat(), ...home.selectedWork.map(item => item.href)];
+  const targets = [...new Set(urls.map(workId))].filter(id => /^(github|bilibili):/.test(id)).sort();
+  const output = { github: {}, bilibili: {} };
+  // Insert in a stable order before running bounded batches.
+  const tasks = targets.map(key => {
+    const [platform, id] = key.split(':');
+    output[platform][id] = null;
+    return { platform, id };
+  });
+  for (let offset = 0; offset < tasks.length; offset += 4) {
+    await Promise.all(tasks.slice(offset, offset + 4).map(async ({ platform, id }) => {
+      const fetchEntry = platform === 'github' ? fetchRepo : fetchVideo;
+      const cached = previous[platform][id];
+      const entry = await fetchEntry(id, cached);
+      if (!entry) {
+        delete output[platform][id];
         return;
       }
-      const ext = extensionFromContentType(contentType) || extensionFromUrl(repo.readme_image) || 'png';
-      const safeName = repo.full_name.replace('/', '__');
-      const path = `${PUBLIC_IMAGE_ROOT}/repos/${safeName}.${ext}`;
-      await writeFile(path, buffer);
-      mirrored.set(repo.full_name, path.replace(/^public/, ''));
-    } catch (error) {
-      console.warn(`[warn] repo preview ${repo.full_name}: ${error.message}`);
-      if (fallbackLocal) {
-        mirrored.set(repo.full_name, fallbackLocal);
-      }
-    }
-  });
-
-  return repoSummaries.map((repo) => {
-    if (!repo?.full_name) return repo;
-    const previousLocal = previousMap.get(repo.full_name)?.readme_image_local || null;
-    const safePreviousLocal = previousLocal && !String(previousLocal).toLowerCase().endsWith('.svg') ? previousLocal : null;
-    const local = mirrored.has(repo.full_name) ? mirrored.get(repo.full_name) : safePreviousLocal;
-    return {
-      ...repo,
-      readme_image_local: local || null,
-    };
-  });
-}
-
-async function pruneRepoPreviewImages(repoSummaries) {
-  const repoDir = `${PUBLIC_IMAGE_ROOT}/repos`;
-  const keep = new Set(
-    (repoSummaries || [])
-      .map((repo) => String(repo?.readme_image_local || '').replace(/^\/assets\/images\/repos\//, ''))
-      .filter(Boolean)
-  );
-
-  let files = [];
-  try {
-    files = await readdir(repoDir);
-  } catch {
-    return;
+      const next = { ...entry };
+      if (entry !== cached) await mirror(platform, id, next);
+      output[platform][id] = next;
+    }));
   }
-
-  await Promise.all(
-    files
-      .filter((file) => !keep.has(file))
-      .map((file) => unlink(`${repoDir}/${file}`).catch(() => {}))
-  );
+  return metadataSchema.parse(output);
 }
 
-async function getGithubReadmeInfo(fullName) {
-  const res = await fetchJson(`https://api.github.com/repos/${fullName}/readme`);
-  const info = res.data;
-
-  let markdown = '';
-  if (info.encoding === 'base64' && info.content) {
-    markdown = Buffer.from(info.content, 'base64').toString('utf-8');
-  } else if (info.download_url) {
-    const rawPage = await fetchText(info.download_url);
-    markdown = rawPage.text || '';
-  }
-
-  const excerpt = extractReadmeExcerpt(markdown);
-  const image = extractReadmeImage(markdown, info.download_url || null, fullName);
-
-  return {
-    excerpt,
-    image,
-  };
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { home } = loadSiteContent(process.env.SITE_CONTENT_DIR || 'content');
+  const previous = metadataSchema.parse(JSON.parse(await readFile(cacheFile, 'utf8')));
+  const updated = await validateMetadata(await refreshMetadata(home, previous));
+  await atomicWrite(cacheFile, JSON.stringify(updated, null, 2) + '\n');
+  console.log(`Metadata ready: ${Object.keys(updated.github).length} repositories, ${Object.keys(updated.bilibili).length} videos`);
 }
-
-async function enrichRepoSummariesWithReadme(repoSummaries, previousSummaries = []) {
-  const previousMap = new Map((previousSummaries || []).map((repo) => [repo.full_name, repo]));
-  const targetsForReadme = (repoSummaries || [])
-    .filter((repo) => repo?.full_name)
-    .sort((a, b) => {
-      const aTs = new Date(a.pushed_at || a.updated_at || 0).getTime();
-      const bTs = new Date(b.pushed_at || b.updated_at || 0).getTime();
-      return bTs - aTs;
-    })
-    .slice(0, 40);
-
-  const targetSet = new Set(targetsForReadme.map((repo) => repo.full_name));
-
-  const enrichedMap = new Map();
-  await mapWithConcurrency(targetsForReadme, async (repo) => {
-    const previousRepo = previousMap.get(repo.full_name) || null;
-    const fallbackImage = previousRepo?.readme_image || `https://opengraph.githubassets.com/1/${repo.full_name}`;
-    const readme = await withFallback(
-      `github readme ${repo.full_name}`,
-      () => getGithubReadmeInfo(repo.full_name),
-      {
-        excerpt: previousRepo?.readme_excerpt || null,
-        image: fallbackImage,
-      }
-    );
-
-    enrichedMap.set(repo.full_name, {
-      readme_excerpt: repo.description || readme?.excerpt || previousRepo?.readme_excerpt || null,
-      readme_image: readme?.image || fallbackImage,
-    });
-  });
-
-  return repoSummaries.map((repo) => {
-    if (!repo?.full_name || !targetSet.has(repo.full_name)) {
-      return repo;
-    }
-    const extra = enrichedMap.get(repo.full_name);
-    return extra ? { ...repo, ...extra } : repo;
-  });
-}
-
-async function main() {
-  const targets = await loadTargetsConfig();
-  const home = await loadHomeConfig();
-  const previous = await readExistingOutput();
-
-  const roboticsSectionUrls = Array.isArray(targets.sections?.robotics) ? targets.sections.robotics : [];
-  const softwareSectionUrls = Array.isArray(targets.sections?.software) ? targets.sections.software : [];
-  const musicSectionUrls = Array.isArray(targets.sections?.music) ? targets.sections.music : [];
-  const homepageExternalUrls = unique(
-    (Array.isArray(home.selectedWork) ? home.selectedWork : [])
-      .map((item) => String(item?.href || '').trim())
-      .filter((href) => /^https?:\/\//i.test(href))
-  );
-
-  const githubRepos = unique(
-    [...roboticsSectionUrls, ...softwareSectionUrls, ...musicSectionUrls, ...homepageExternalUrls]
-      .map((item) => extractGithubRepoFromUrl(item))
-  );
-  configuredRepoBuckets = {
-    robotics: new Set(unique(roboticsSectionUrls.map((item) => extractGithubRepoFromUrl(item)))),
-    software: new Set(unique(softwareSectionUrls.map((item) => extractGithubRepoFromUrl(item)))),
-  };
-
-  const bilibiliFeaturedBvids = unique(
-    [...roboticsSectionUrls, ...homepageExternalUrls].map((item) => extractBvidFromUrl(item))
-  );
-  const bilibiliVideoBvid = unique(
-    [...musicSectionUrls, ...homepageExternalUrls].map((item) => extractBvidFromUrl(item))
-  )[0] || '';
-
-  const output = {
-    generated_at: new Date().toISOString(),
-    github: {
-      repos: {},
-      buckets: {
-        robotics: { count: 0, total_stars: 0, recent: [] },
-        software: { count: 0, total_stars: 0, recent: [] },
-      },
-    },
-    bilibili: {
-      video: null,
-      video_cover_local: null,
-      featured_videos: [],
-      featured_cover_images: {},
-    },
-  };
-  const previousRepoSummaries = flattenBucketRepos(previous?.github || {});
-
-  const chosenRepos = await mapWithConcurrency(githubRepos, async (fullName) => {
-    const detail = selectRepoDetail(
-      await withFallback(
-        `github repo ${fullName}`,
-        () => getGithubRepo(fullName),
-        previous?.github?.repos?.[fullName] || null
-      )
-    );
-    output.github.repos[fullName] = detail;
-
-    if (!detail) {
-      const fallbackSummary = previousRepoSummaries.find((repo) => repo?.full_name === fullName);
-      return fallbackSummary || null;
-    }
-
-    return buildRepoSummary({
-      url: detail.url,
-      full_name: detail.full_name,
-      name: detail.full_name?.split('/')[1] || fullName.split('/')[1] || fullName,
-      description: detail.description,
-      stars: detail.stars,
-      forks: detail.forks,
-      language: detail.top_languages?.[0] || null,
-      topics: detail.topics || [],
-      created_at: detail.created_at,
-      updated_at: detail.updated_at,
-      pushed_at: detail.pushed_at,
-      homepage: detail.homepage || '',
-      top_languages: detail.top_languages || [],
-      language_stats: detail.language_stats || []
-    });
-  });
-
-  const targetRepos = chosenRepos.filter(Boolean);
-  const enrichedRepos = await enrichRepoSummariesWithReadme(targetRepos, previousRepoSummaries);
-  const mirroredRepos = await mirrorRepoPreviewImages(enrichedRepos, previousRepoSummaries);
-  await pruneRepoPreviewImages(mirroredRepos);
-
-  output.github.buckets = buildRepoBuckets(mirroredRepos);
-
-  output.bilibili.video = selectVideoInfo(
-    bilibiliVideoBvid
-      ? await withFallback(
-          'bilibili video',
-          () => getBilibiliVideo(bilibiliVideoBvid),
-          previous?.bilibili?.video || null
-        )
-      : null
-  );
-
-  output.bilibili.featured_videos = await fetchBilibiliSeries(
-    bilibiliFeaturedBvids,
-    previous?.bilibili?.featured_videos || []
-  );
-  output.bilibili.featured_cover_images = await downloadBilibiliCoverImages(output.bilibili.featured_videos);
-  output.bilibili.video_cover_local = await downloadPrimaryBilibiliCover(
-    output.bilibili.video,
-    previous?.bilibili?.video_cover_local || null
-  );
-
-  await writeFile(OUTPUT_PATH, JSON.stringify(output, null, 2));
-  await writeGithubStepSummary(output, previous);
-  console.log(`Wrote ${OUTPUT_PATH}`);
-}
-
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});

@@ -1,22 +1,23 @@
 ---
-import { getHomeContent, getSiteContent } from '../lib/site-content';
+import { getSiteContent } from '../lib/site-content';
+import { languages, type Language } from '../lib/languages';
 import LocalizedTextView from './LocalizedText.astro';
 
 interface Props {
   active?: string;
+  homeLanguage?: Language;
 }
 
-const { active = 'home' } = Astro.props;
-const siteContent = getSiteContent();
-const homeContent = getHomeContent();
-const { profile, siteName } = siteContent;
+const { active = 'home', homeLanguage } = Astro.props;
+const { siteName, profile, pages, home } = getSiteContent();
+const homePath = languages.find(lang => lang.id === homeLanguage)?.path || '/';
 const brand = {
-  en: profile.name.en ? `${profile.name.en}'s Page` : siteName || 'Personal Site',
-  zhHans: profile.name.zhHans ? `${profile.name.zhHans}的主页` : siteName || '个人主页',
-  zhHant: profile.name.zhHant ? `${profile.name.zhHant}的主頁` : siteName || '個人主頁',
+  en: profile.name.en ? `${profile.name.en}'s Page` : siteName,
+  zhHans: `${profile.name.zhHans}的主页`,
+  zhHant: `${profile.name.zhHant}的主頁`,
 };
 const menuLabel = { en: 'Menu', zhHans: '菜单', zhHant: '選單' };
-const links = homeContent.navigation;
+const links = home.navigation.map(key => ({ key, labels: pages[`${key}Index`].heroTitle }));
 ---
 
 <header class="topbar">
@@ -24,9 +25,7 @@ const links = homeContent.navigation;
     <button
       type="button"
       class="menu-toggle"
-      data-toggle-menu
-      aria-expanded="false"
-      aria-controls="mobile-drawer"
+      popovertarget="mobile-drawer"
       aria-label="Open navigation menu"
     >
       <span></span>
@@ -34,7 +33,7 @@ const links = homeContent.navigation;
       <span></span>
     </button>
 
-    <a class="brand" href="/">
+    <a class="brand" href={homePath} data-home-link>
         <span class="brand-text">
           <LocalizedTextView text={brand} />
         </span>
@@ -43,7 +42,7 @@ const links = homeContent.navigation;
     <nav class="nav nav-desktop" aria-label="Main navigation">
       {
         links.map((item) => (
-          <a class:list={{ 'nav-link': true, active: active === item.key }} href={item.href} target={item.external ? '_blank' : undefined} rel={item.external ? 'noopener noreferrer' : undefined}>
+          <a class:list={{ 'nav-link': true, active: active === item.key }} href={`/${item.key}/`} aria-current={active === item.key ? 'page' : undefined}>
             <LocalizedTextView text={item.labels} />
           </a>
         ))
@@ -55,7 +54,7 @@ const links = homeContent.navigation;
         <img src="/assets/images/social/rss.svg" alt="" aria-hidden="true" />
         <span>RSS</span>
       </a>
-      <button type="button" class="switch-compact switch-theme" data-toggle-theme aria-label="Theme">
+      <button type="button" class="switch-compact switch-theme" data-toggle-theme aria-label="Dark mode" aria-pressed="false" hidden>
         <span data-theme-value="light" title="Light mode">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="4"></circle>
@@ -76,32 +75,326 @@ const links = homeContent.navigation;
           </svg>
         </span>
       </button>
-      <button type="button" class="switch-compact" data-toggle-lang>
-        <span data-lang-value="en">EN</span>
-        <span class="switch-sep">/</span>
-        <span data-lang-value="zh-Hans">简</span>
-        <span class="switch-sep">/</span>
-        <span data-lang-value="zh-Hant">繁</span>
-      </button>
+      <nav class="switch-compact language-switch" aria-label="Language">
+        {languages.map((lang, index) => (
+          <>
+            {index > 0 && <span class="switch-sep" aria-hidden="true">/</span>}
+            <a href={lang.path} lang={lang.id} aria-label={`${lang.short} ${lang.label}`} data-lang-value={lang.id}
+              aria-current={lang.id === (homeLanguage || 'en') ? 'true' : undefined}>{lang.short}</a>
+          </>
+        ))}
+      </nav>
     </div>
   </div>
 
-  <aside id="mobile-drawer" class="mobile-drawer" aria-hidden="true" inert>
+  <aside id="mobile-drawer" class="mobile-drawer" popover="auto">
     <div class="mobile-drawer-head">
       <span class="mobile-drawer-title">
         <LocalizedTextView text={menuLabel} />
       </span>
-      <button type="button" class="mobile-drawer-close" data-close-menu aria-label="Close navigation menu">×</button>
+      <button type="button" class="mobile-drawer-close" popovertarget="mobile-drawer" popovertargetaction="hide" aria-label="Close navigation menu">×</button>
     </div>
     <nav class="mobile-nav" aria-label="Mobile navigation">
       {
         links.map((item) => (
-          <a class:list={{ 'mobile-nav-link': true, active: active === item.key }} href={item.href} target={item.external ? '_blank' : undefined} rel={item.external ? 'noopener noreferrer' : undefined}>
+          <a class:list={{ 'mobile-nav-link': true, active: active === item.key }} href={`/${item.key}/`} aria-current={active === item.key ? 'page' : undefined}>
             <LocalizedTextView text={item.labels} />
           </a>
         ))
       }
     </nav>
   </aside>
-  <button type="button" class="mobile-drawer-backdrop" data-menu-backdrop aria-label="Close menu"></button>
 </header>
+
+<style>
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--topbar-bg);
+  border-bottom: 1px solid var(--line);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+:global(html.topbar-hidden) .topbar:not(:focus-within) { transform: translateY(-100%); }
+
+.topbar-inner {
+  max-width: var(--home-content-max);
+  margin: 0 auto;
+  padding: 0.12rem 1rem;
+  display: grid;
+  grid-template-areas: 'brand nav actions';
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.menu-toggle {
+  display: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: transparent;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.menu-toggle span {
+  display: block;
+  width: 14px;
+  height: 1.8px;
+  border-radius: 999px;
+  background: var(--ink);
+}
+
+.brand {
+  grid-area: brand;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  text-decoration: none;
+  color: var(--ink);
+  justify-self: start;
+}
+
+.brand-text {
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.nav {
+  grid-area: nav;
+  display: flex;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 0.56rem;
+  width: auto;
+  justify-self: center;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-topbar);
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 0.83rem;
+  font-weight: 600;
+  border-bottom: 1px solid transparent;
+  padding: 0.08rem 0;
+  text-align: center;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.nav-link.active,
+.nav-link:hover {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+.switch-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.05rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  min-height: 30px;
+  padding: 0.02rem 0.08rem;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.switch-compact:hover {
+  color: var(--ink);
+}
+
+.switch-compact span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0;
+  line-height: 1;
+}
+
+.switch-compact .switch-sep {
+  padding: 0;
+  color: var(--chip-text);
+}
+
+.switch-compact a {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  color: inherit;
+  text-decoration: none;
+}
+.switch-compact a[aria-current], .switch-compact span.active {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.switch-theme {
+  gap: 0.04rem;
+  padding-inline: 0.04rem;
+}
+
+.switch-theme span:not(.switch-sep) {
+  width: 1.14rem;
+  height: 1.14rem;
+  padding: 0;
+}
+
+.switch-theme svg {
+  width: 0.78rem;
+  height: 0.78rem;
+  display: block;
+}
+
+.switch-theme .switch-sep {
+  width: auto;
+  height: auto;
+  padding: 0;
+  line-height: 1;
+}
+
+.topbar-actions {
+  grid-area: actions;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.16rem;
+  justify-self: end;
+}
+
+.rss-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12rem;
+  min-height: 34px;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 0.67rem;
+  font-weight: 700;
+  padding: 0.02rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.rss-link img {
+  width: 12px;
+  height: 12px;
+}
+
+.rss-link:hover {
+  color: var(--ink);
+}
+
+
+.switch-theme[hidden] { display: none; }
+@media (width > 850px) {
+  .mobile-drawer { display: none; }
+}
+@media (width <= 850px) {
+  .topbar-inner {
+    grid-template-areas: 'menu brand actions';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.24rem 0.5rem;
+  }
+
+  .menu-toggle {
+    grid-area: menu;
+    display: inline-flex;
+  }
+
+  .nav-desktop {
+    display: none;
+  }
+
+  .brand, .brand-text {
+    min-width: 0;
+    font-size: 0.84rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-drawer:popover-open {
+    position: fixed;
+    inset: 0 auto 0 0;
+    margin: 0;
+    width: min(72vw, 250px);
+    height: 100dvh;
+    color: var(--ink);
+    background: var(--card);
+    border: 0;
+    border-right: 1px solid var(--line);
+    padding: 0.56rem;
+  }
+  .mobile-drawer::backdrop { background: rgb(0 0 0 / 28%); }
+  .mobile-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.4rem;
+  }
+
+  .mobile-drawer-title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding-left: 0.34rem;
+  }
+
+  .mobile-drawer-close {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--card);
+    color: var(--ink);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .mobile-nav {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  .mobile-nav-link {
+    display: flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 0.2rem 0.34rem;
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .mobile-nav-link.active,
+  .mobile-nav-link:hover {
+    color: var(--ink);
+    background: var(--accent-soft);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar, .switch-compact { transition: none; }
+}
+</style>
