@@ -1,403 +1,151 @@
 import type { CollectionEntry } from 'astro:content';
 import type { HomeContent, LocalizedText } from './site-content';
-import { estimateReadingMinutes } from './reading-time';
-import {
-  formatDate,
-  formatNumber,
-  getFeaturedCoverMap,
-  getMetadata,
-  getRepoImage,
-  getRepoLanguages,
-  getRoboticsRepos,
-  getRoboticsVideos,
-  getSoftwareRepos
-} from './metadata';
 import { resolveContentAssetPath } from './site-content';
-import type { RepoSummary, VideoInfo } from './metadata';
-import { resolveTitle } from './localized-text';
+import { estimateReadingMinutes } from './reading-time';
+import { getSectionLabel, getWork, getWorkSection } from './metadata';
+import { workId } from './work-id.js';
 
-type Metadata = ReturnType<typeof getMetadata>;
-export type StatValue = string | LocalizedText;
+export type Post = CollectionEntry<'blog'>;
 export type LanguageStat = { name: string; ratio?: number; color?: string };
 export type CardStat = {
   platform: 'github' | 'bilibili' | 'text';
   icon?: 'star' | 'fork' | 'view' | 'like' | 'calendar';
-  value: StatValue;
+  value: string | LocalizedText;
 };
 
-export type CollectionPageJsonLd = {
-  '@context': 'https://schema.org';
-  '@type': 'CollectionPage';
-  name: string;
-  url: string;
-  inLanguage: string[];
-  mainEntity: {
-    '@type': 'ItemList';
-    itemListElement: Array<{
-      '@type': 'ListItem';
-      position: number;
-      name: string;
-      url: string;
-    }>;
-  };
-};
-
-export type SelectedWorkCard = {
-  localizedTitle: LocalizedText;
-  description: string;
-  href: string;
-  image: string | null;
-  sortTimestamp: number;
-  sortIndex: number;
-  languages: LanguageStat[];
-  stats: CardStat[];
-  resources: Array<{ label: string; href: string }>;
-  external: boolean;
+const languageColors: Record<string, string> = {
+  TypeScript: '#3178c6', JavaScript: '#f1e05a', Python: '#3572A5', 'C++': '#f34b7d',
+  C: '#555555', Astro: '#ff5d01', HTML: '#e34c26', CSS: '#563d7c', Shell: '#89e051',
+  Vue: '#41b883', Rust: '#dea584', Go: '#00add8', Java: '#b07219', Markdown: '#083fa1',
 };
 
 export type MediaCard = {
   title: string;
   description: string;
   href: string;
-  image: string | null;
-  languages: LanguageStat[];
-  stats: CardStat[];
+  image?: string | null;
+  languages?: LanguageStat[];
+  stats?: CardStat[];
   timestamp: number;
   external: boolean;
 };
 
-export type BlogIndexCard = MediaCard & {
-  sourceUrl: string;
-  publishDate: string;
-  readTime: string;
-};
+export const postPath = (post: Post) => `/blog/${post.id}/`;
+export const postTitle = (post: Post) => post.data.language === 'en' ? post.data.title_en : post.data.title_zh;
+export const dateLabel = (timestamp: number) => timestamp ? new Date(timestamp).toISOString().slice(0, 10) : '-';
+const number = new Intl.NumberFormat('en-US');
+const external = (href: string) => /^https?:/i.test(href);
 
-function markdownExcerpt(markdown = '', max = 180) {
-  const text = String(markdown || '')
-    .replace(/\[([^\]]+)]\((https?:\/\/[^)]+)\)/g, '$1')
-    .replace(/[#>*_`~-]/g, ' ')
-    .replace(/https?:\/\/\S+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (!text) return '';
-  return text.length > max ? `${text.slice(0, max - 1).trim()}…` : text;
-}
-
-function extractFirstBlogImage(markdown = '', slug = '') {
-  const match = String(markdown || '').match(/!\[[^\]]*]\(([^)]+)\)/);
-  if (!match) return null;
-
-  const raw = match[1].trim();
-  if (!raw) return null;
-  if (/^(https?:)?\/\//i.test(raw) || raw.startsWith('/')) return raw;
-
-  const normalized = raw
-    .replace(/^\.\/?/, '')
-    .replace(/^assets\/?/, '');
-
-  return normalized ? `/blog/${slug}/assets/${normalized}` : null;
-}
-
-function formatWorkTitle(tag: LocalizedText, title: LocalizedText): LocalizedText {
-  return {
-    en: `[${tag.en}]${title.en}`,
-    zhHans: `[${tag.zhHans}]${title.zhHans}`,
-    zhHant: `[${tag.zhHant}]${title.zhHant}`,
-  };
-}
-
-const workTags = {
-  blog: { en: 'Blog', zhHans: '博客', zhHant: '博客' },
-  robotics: { en: 'Robotics', zhHans: '机器人', zhHant: '機器人' },
-  software: { en: 'Software', zhHans: '软件', zhHant: '軟體' },
-  work: { en: 'Work', zhHans: '作品', zhHant: '作品' },
-} satisfies Record<string, LocalizedText>;
-
-function sameLanguageTitle(title: string): LocalizedText {
-  return { en: title, zhHans: title, zhHant: title };
-}
-
-function selectedWorkTitle(
-  item: HomeContent['selectedWork'][number],
-  fallbackTag: LocalizedText,
-  fallbackTitle: LocalizedText
-) {
-  return formatWorkTitle(item.tag || fallbackTag, item.title || fallbackTitle);
-}
-
-function toTimestamp(value?: string | number | Date | null) {
-  if (!value) return 0;
-  if (value instanceof Date) return value.getTime();
-  if (typeof value === 'number') {
-    return value > 1e12 ? value : value * 1000;
-  }
-  const ts = Date.parse(String(value));
-  return Number.isNaN(ts) ? 0 : ts;
-}
-
-function sameDate(a?: string | number | Date | null, b?: string | number | Date | null) {
-  const aTs = toTimestamp(a);
-  const bTs = toTimestamp(b);
-  if (!aTs || !bTs) return false;
-  return new Date(aTs).toISOString().slice(0, 10) === new Date(bTs).toISOString().slice(0, 10);
-}
-
-function localizedDateStat(label: 'release' | 'latest', dateLike?: string | number | Date | null): StatValue | null {
-  const date = formatDate(dateLike || undefined);
-  if (!date || date === '-') return null;
-  const labels = label === 'release'
-    ? { en: 'Released', zhHans: '发布', zhHant: '發布' }
-    : { en: 'Latest', zhHans: '最新', zhHant: '最新' };
-  return {
-    en: `${labels.en}: ${date}`,
-    zhHans: `${labels.zhHans}: ${date}`,
-    zhHant: `${labels.zhHant}: ${date}`,
-  };
-}
-
-function dateStats(
-  releaseDate?: string | number | Date | null,
-  latestDate?: string | number | Date | null
-): Array<{ platform: 'text'; icon: 'calendar'; value: StatValue }> {
-  const stats: Array<{ platform: 'text'; icon: 'calendar'; value: StatValue }> = [];
-  const releaseValue = localizedDateStat('release', releaseDate);
-  if (releaseValue) stats.push({ platform: 'text', icon: 'calendar', value: releaseValue });
-  if (latestDate && !sameDate(releaseDate, latestDate)) {
-    const latestValue = localizedDateStat('latest', latestDate);
-    if (latestValue) stats.push({ platform: 'text', icon: 'calendar', value: latestValue });
-  }
+function dateStats(release: number, latest = 0): CardStat[] {
+  const published = dateLabel(release);
+  const updated = dateLabel(latest);
+  const stats: CardStat[] = [];
+  if (release) stats.push({
+    platform: 'text', icon: 'calendar',
+    value: { en: `Released: ${published}`, zhHans: `发布: ${published}`, zhHant: `發布: ${published}` },
+  });
+  if (latest && updated !== published) stats.push({
+    platform: 'text', icon: 'calendar',
+    value: { en: `Latest: ${updated}`, zhHans: `最新: ${updated}`, zhHant: `最新: ${updated}` },
+  });
   return stats;
 }
 
-export function createCollectionPageJsonLd(
-  name: string,
-  url: string,
-  itemListElement: CollectionPageJsonLd['mainEntity']['itemListElement'] = [],
-  inLanguage: string[] = ['en', 'zh-CN', 'zh-HK']
-): CollectionPageJsonLd {
+function excerpt(text: string) {
+  const plain = text.replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+    .replace(/\[([^\]]+)]\([^)]+\)/g, '$1')
+    .replace(/[#>*_`~-]/g, ' ').replace(/\s+/g, ' ').trim();
+  return plain.length > 180 ? `${plain.slice(0, 179).trim()}…` : plain;
+}
+
+export function createCollectionPageJsonLd(name: string, url: string, items: ReturnType<typeof createListItem>[] = []) {
   return {
-    '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    name,
-    url,
-    inLanguage,
-    mainEntity: {
-      '@type': 'ItemList',
-      itemListElement
-    }
+    '@context': 'https://schema.org', '@type': 'CollectionPage', name, url,
+    inLanguage: ['en', 'zh-Hans', 'zh-Hant'],
+    mainEntity: { '@type': 'ItemList', itemListElement: items },
   };
 }
 
 export function createListItem(name: string, url: string, position: number) {
+  return { '@type': 'ListItem', position, name, url };
+}
+
+export function buildBlogIndexCards(posts: Post[], readTimeTemplate: string) {
+  return posts.map(post => ({
+    title: postTitle(post),
+    description: post.data.summary || '',
+    href: postPath(post),
+    sourceUrl: post.data.url,
+    image: resolveContentAssetPath(post.data.cover_image),
+    publishDate: dateLabel(post.data.publish_date.getTime()),
+    readTime: readTimeTemplate.replace('{count}', String(estimateReadingMinutes(post.body || ''))),
+  }));
+}
+
+export function buildWorkCard(work: ReturnType<typeof getWork>): MediaCard {
+  const { href, platform, data } = work;
+  const fallback = { title: platform === 'bilibili' ? `Bilibili video ${work.id}` : platform ? work.id : href,
+    href, description: '', timestamp: 0, external: external(href) };
+  if (platform === 'github' && data) {
+    const timestamp = Date.parse(data.pushed_at || data.updated_at);
+    return {
+      title: data.full_name, description: data.description, href: data.url, timestamp, external: true,
+      image: data.cover_local || data.cover_url,
+      languages: data.languages.map(lang => ({ ...lang, color: languageColors[lang.name] || '#6e7781' })),
+      stats: [
+        { platform, icon: 'star', value: number.format(data.stars) },
+        { platform, icon: 'fork', value: number.format(data.forks) },
+        ...dateStats(Date.parse(data.created_at), timestamp),
+      ],
+    };
+  }
+  if (platform === 'bilibili' && data) {
+    const timestamp = data.pubdate * 1000;
+    return {
+      title: data.title, description: data.description, href: data.url, timestamp, external: true,
+      image: data.cover_local || data.cover_url,
+      stats: [
+        { platform, icon: 'view', value: number.format(data.view) },
+        { platform, icon: 'like', value: number.format(data.like) },
+        ...dateStats(timestamp),
+      ],
+    };
+  }
+  return fallback;
+}
+
+function selectedPostCard(post: Post): MediaCard {
+  const href = postPath(post);
+  const body = post.body || '';
+  const article = post.rendered?.metadata?.frontmatter as { articleImages?: string[] } | undefined;
+  const firstImage = article?.articleImages?.[0];
+  const timestamp = post.data.publish_date.getTime();
   return {
-    '@type': 'ListItem' as const,
-    position,
-    name,
-    url
+    title: postTitle(post), description: post.data.summary || excerpt(body), href, timestamp, external: false,
+    image: resolveContentAssetPath(post.data.cover_image) ||
+      (firstImage ? new URL(firstImage, `https://local.invalid${href}`).href.replace('https://local.invalid', '') : null),
+    stats: [...dateStats(timestamp, post.data.modify_date?.getTime()), { platform: 'text', value: `${estimateReadingMinutes(body)}m` }],
   };
 }
 
-export function buildBlogIndexCards(
-  posts: CollectionEntry<'blog'>[],
-  readTimeTemplate: string
-): BlogIndexCard[] {
-  return posts.map((post) => {
-    const readMins = estimateReadingMinutes(post.body || '');
-    const title = resolveTitle(post.data, 'zhHans') || post.id || '-';
-    const description = String(post.data.summary || '').trim();
-    const timestamp = post.data.publish_date.getTime();
-
+export function buildSelectedWorkCards(selected: HomeContent['selectedWork'], posts: Post[]) {
+  const blog = new Map(posts.map(post => [workId(postPath(post)), post]));
+  return selected.map(item => {
+    const id = workId(item.href);
+    const post = blog.get(id);
+    const work = getWork(item.href);
+    const card = post ? selectedPostCard(post) : buildWorkCard(work);
+    const tag = item.tag ?? getSectionLabel(post ? 'blog' : getWorkSection(item.href) || 'work');
+    const title = item.title ?? (post
+      ? { en: post.data.title_en, zhHans: post.data.title_zh, zhHant: post.data.title_zh }
+      : { en: card.title, zhHans: card.title, zhHant: card.title });
     return {
-      title,
-      description,
-      href: `/blog/${post.id.replace(/\.md$/, '')}/`,
-      sourceUrl: String(post.data.url || '').trim(),
-      image: resolveContentAssetPath(post.data.cover_image) || '',
-      timestamp,
-      publishDate: post.data.publish_date.toISOString().slice(0, 10),
-      readTime: readTimeTemplate.replace('{count}', String(readMins)),
-      languages: [],
-      stats: [],
-      external: false,
+      ...card,
+      localizedTitle: {
+        en: `[${tag.en}]${title.en}`, zhHans: `[${tag.zhHans}]${title.zhHans}`, zhHant: `[${tag.zhHant}]${title.zhHant}`,
+      },
+      description: work.platform === 'bilibili' ? excerpt(card.description) : card.description,
+      resources: Object.entries(item.resources).map(([label, href]) => ({ label, href })),
     };
-  });
-}
-
-export function buildRepoMediaCards(repos: RepoSummary[], meta: Metadata = getMetadata()): MediaCard[] {
-  return repos.map((repo) => {
-    const latestDate = repo.pushed_at || repo.updated_at;
-    const timestamp = toTimestamp(latestDate);
-    return {
-      title: repo.full_name || repo.name || '-',
-      description: repo.readme_excerpt || repo.description || '',
-      href: repo.url || '#',
-      image: getRepoImage(repo),
-      languages: getRepoLanguages(repo, meta),
-      stats: [
-        { platform: 'github', icon: 'star', value: formatNumber(repo.stars) },
-        { platform: 'github', icon: 'fork', value: formatNumber(repo.forks) },
-        ...dateStats(repo.created_at, latestDate)
-      ],
-      timestamp,
-      external: true
-    };
-  });
-}
-
-export function buildVideoMediaCards(
-  videos: VideoInfo[],
-  coverMap: Record<string, string> = {}
-): MediaCard[] {
-  return videos.map((video) => {
-    const timestamp = toTimestamp(video.pubdate);
-    return {
-      title: video.title || '-',
-      description: video.description || '',
-      href: video.url || '#',
-      image: coverMap[video.bvid || ''] || video.cover_image || null,
-      languages: [],
-      stats: [
-        { platform: 'bilibili', icon: 'view', value: formatNumber(video.stat?.view) },
-        { platform: 'bilibili', icon: 'like', value: formatNumber(video.stat?.like) },
-        ...dateStats(video.pubdate)
-      ],
-      timestamp,
-      external: true
-    };
-  });
-}
-
-export function buildSelectedWorkCards(
-  selectedWork: HomeContent['selectedWork'],
-  blogPosts: CollectionEntry<'blog'>[] = [],
-  metadata: Metadata = getMetadata()
-): SelectedWorkCard[] {
-  const blogMap = new Map<string, CollectionEntry<'blog'>>(
-    blogPosts.map((post) => [post.id.replace(/\.md$/, ''), post] as const)
-  );
-  const roboticsRepos = [...getRoboticsRepos(metadata)];
-  const softwareRepos = [...getSoftwareRepos(metadata)];
-  const allRepos = [...roboticsRepos, ...softwareRepos];
-  const roboticsVideos = [...getRoboticsVideos(metadata)];
-  const featuredCoverMap = getFeaturedCoverMap(metadata);
-
-  return selectedWork
-    .map((item, index) => {
-      const href = String(item.href || '').trim();
-
-      if (href.startsWith('/blog/')) {
-        const slug = href.replace(/^\/blog\/+/, '').replace(/\/+$/, '');
-        const post = blogMap.get(slug);
-        const readTime = post ? `${estimateReadingMinutes(post.body || '')}m` : '';
-        const sortTimestamp = post ? post.data.publish_date.getTime() : 0;
-        const image = post
-          ? resolveContentAssetPath(post.data.cover_image) || extractFirstBlogImage(post.body || '', slug)
-          : null;
-        const description = post
-          ? String(post.data.summary || '').trim() || markdownExcerpt(post.body || '')
-          : '';
-        const fallbackTitle = post
-          ? {
-              en: post.data.title_en,
-              zhHans: post.data.title_zh,
-              zhHant: post.data.title_zh,
-            }
-          : sameLanguageTitle(slug);
-
-        return {
-          localizedTitle: selectedWorkTitle(item, workTags.blog, fallbackTitle),
-          description,
-          href,
-          image,
-          sortTimestamp,
-          sortIndex: index,
-          languages: [],
-          stats: [
-            ...dateStats(post?.data.publish_date, post?.data.modify_date),
-            ...(readTime ? [{ platform: 'text' as const, value: readTime }] : [])
-          ],
-          resources: item.resources,
-          external: false
-        };
-      }
-
-      if (/^https?:\/\/(?:www\.)?bilibili\.com\/video\//i.test(href)) {
-        const video = roboticsVideos.find((entry) => entry.url === href || (entry.bvid ? href.includes(entry.bvid) : false)) || null;
-        const description = video ? markdownExcerpt(video.description || '') : '';
-        const image = video ? (featuredCoverMap[video.bvid || ''] || video.cover_image || null) : null;
-        const sortTimestamp = video?.pubdate ? video.pubdate * 1000 : 0;
-
-        return {
-          localizedTitle: selectedWorkTitle(
-            item,
-            workTags.robotics,
-            sameLanguageTitle(video?.title || href)
-          ),
-          description,
-          href,
-          image,
-          sortTimestamp,
-          sortIndex: index,
-          languages: [],
-          stats: [
-            ...(video?.stat?.view !== undefined ? [{ platform: 'bilibili' as const, icon: 'view' as const, value: formatNumber(video.stat?.view) }] : []),
-            ...(video?.stat?.like !== undefined ? [{ platform: 'bilibili' as const, icon: 'like' as const, value: formatNumber(video.stat?.like) }] : []),
-            ...dateStats(video?.pubdate)
-          ],
-          resources: item.resources,
-          external: true
-        };
-      }
-
-      if (/^https?:\/\/github\.com\//i.test(href)) {
-        const repo = allRepos.find((entry) => entry.url === href) || null;
-        const description = repo ? repo.readme_excerpt || repo.description || '' : '';
-        const image = repo ? getRepoImage(repo) : null;
-        const latestDate = repo?.pushed_at || repo?.updated_at;
-        const sortTimestamp = repo ? Date.parse(latestDate || '') || 0 : 0;
-        const fallbackTag = roboticsRepos.some((entry) => entry.url === href)
-          ? workTags.robotics
-          : softwareRepos.some((entry) => entry.url === href)
-            ? workTags.software
-            : workTags.work;
-
-        return {
-          localizedTitle: selectedWorkTitle(
-            item,
-            fallbackTag,
-            sameLanguageTitle(repo?.full_name || href.replace(/^https?:\/\/github\.com\//i, ''))
-          ),
-          description,
-          href,
-          image,
-          sortTimestamp,
-          sortIndex: index,
-          languages: repo ? getRepoLanguages(repo, metadata) : [],
-          stats: [
-            ...(repo?.stars !== undefined ? [{ platform: 'github' as const, icon: 'star' as const, value: formatNumber(repo.stars) }] : []),
-            ...(repo?.forks !== undefined ? [{ platform: 'github' as const, icon: 'fork' as const, value: formatNumber(repo.forks) }] : []),
-            ...dateStats(repo?.created_at, latestDate)
-          ],
-          resources: item.resources,
-          external: true
-        };
-      }
-
-      return {
-        localizedTitle: selectedWorkTitle(item, workTags.work, sameLanguageTitle(href)),
-        description: '',
-        href,
-        image: null,
-        sortTimestamp: 0,
-        sortIndex: index,
-        languages: [],
-        stats: [],
-        resources: item.resources,
-        external: /^https?:\/\//i.test(href)
-      };
-    })
-    .sort((a, b) => {
-      if (b.sortTimestamp !== a.sortTimestamp) return b.sortTimestamp - a.sortTimestamp;
-      return a.sortIndex - b.sortIndex;
-    });
+  }).sort((a, b) => b.timestamp - a.timestamp);
 }

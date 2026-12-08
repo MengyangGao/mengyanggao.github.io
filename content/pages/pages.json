@@ -1,7 +1,11 @@
 {
   "seo": {
     "defaultDescription": "Modern portfolio for Mengyang Gao.",
-    "homeDescription": "Modern portfolio for Mengyang Gao.",
+    "homeDescription": {
+      "en": "Modern portfolio for Mengyang Gao.",
+      "zhHans": "高梦扬的个人主页，收录机器人、软件项目及技术文章。",
+      "zhHant": "高夢揚的個人主頁，收錄機器人、軟體專案及技術文章。"
+    },
     "blogDescription": "Blog and engineering notes.",
     "roboticsDescription": "Robotics and embodied AI projects.",
     "softwareDescription": "Software and platform projects.",
@@ -11,7 +15,6 @@
   },
   "comments": {
     "enabled": true,
-    "provider": "giscus",
     "repo": "mengyanggao/mengyanggao.github.io",
     "repoId": "R_kgDOQy8SNw",
     "category": "General",
@@ -22,18 +25,12 @@
     "reactionsEnabled": "1",
     "emitMetadata": "0",
     "inputPosition": "top",
-    "lang": "zh-CN",
     "themeLight": "light",
     "themeDark": "dark",
     "title": {
       "en": "Comments",
       "zhHans": "评论",
       "zhHant": "評論"
-    },
-    "hint": {
-      "en": "Giscus comments are ready here. If you fork this site, update `comments.repoId` and `comments.categoryId` in `content/pages/pages.json` to match your repository's Discussions setup.",
-      "zhHans": "这里的 Giscus 评论已经可用。如果你 fork 这个站点，请更新 `content/pages/pages.json` 里的 `comments.repoId` 和 `comments.categoryId`，以匹配你的仓库 Discussions 配置。",
-      "zhHant": "這裡的 Giscus 評論已經可用。如果你 fork 這個站點，請更新 `content/pages/pages.json` 裡的 `comments.repoId` 和 `comments.categoryId`，以匹配你的倉庫 Discussions 設定。"
     }
   },
   "blogIndex": {

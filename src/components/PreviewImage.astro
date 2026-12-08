@@ -1,0 +1,31 @@
+---
+import { existsSync } from 'node:fs';
+interface Props {
+  src: string;
+  alt: string;
+  class: string;
+  avatar?: boolean;
+}
+const { src, alt, class: className, avatar = false } = Astro.props;
+const local = src.startsWith('/') && !src.startsWith('//');
+const width = avatar ? 280 : 360;
+const height = avatar ? width : width * 9 / 16;
+const prefix = `/assets/previews${src}`;
+const hasPreview = local && existsSync(`public${decodeURI(prefix)}-${width}.webp`);
+const animated = hasPreview && !avatar && /\.gif$/i.test(src);
+const image = (
+  hasPreview
+    ? { src: `${prefix}-${width}.webp`, srcset: `${prefix}-${width}.webp 1x, ${prefix}-${width * 2}.webp 2x` }
+    : { src }
+);
+---
+{animated ? (
+  <picture>
+    <source media="(prefers-reduced-motion: no-preference)" srcset={`${prefix}-motion.webp`} />
+    <img {...image} class={className} alt={alt} width={width} height={Math.round(height)} loading="lazy" decoding="async" />
+  </picture>
+) : (
+  <img {...image} class={className} alt={alt} width={width} height={Math.round(height)}
+    loading={avatar ? 'eager' : 'lazy'} decoding="async" fetchpriority={avatar ? 'high' : undefined}
+    referrerpolicy={avatar ? 'no-referrer' : undefined} />
+)}

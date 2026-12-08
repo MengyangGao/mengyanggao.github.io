@@ -1,9 +1,9 @@
 ---
-import 'katex/dist/katex.min.css';
 import '../styles/global.css';
 import LocalizedTextView from '../components/LocalizedText.astro';
 import { getSameAsLinks, getSiteContent, resolveContentAssetPath } from '../lib/site-content';
 import { resolveSite } from '../lib/site-url';
+import { languages, type Language } from '../lib/languages';
 
 type JsonLd = Record<string, unknown>;
 
@@ -18,7 +18,8 @@ interface Props {
   modifiedTime?: string;
   tags?: string[];
   author?: string;
-  initialLang?: 'en' | 'zh-Hans' | 'zh-Hant';
+  homeLanguage?: Language;
+  contentLanguage?: Language;
 }
 
 const plausibleDomain = import.meta.env.PUBLIC_PLAUSIBLE_DOMAIN || '';
@@ -26,7 +27,7 @@ const plausibleScript = import.meta.env.PUBLIC_PLAUSIBLE_SCRIPT || 'https://plau
 const umamiScript = import.meta.env.PUBLIC_UMAMI_SCRIPT_URL || '';
 const umamiWebsiteId = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID || '';
 const siteContent = getSiteContent();
-const { profile, siteName, seo, footer } = siteContent;
+const { profile, siteName, seo, home: { footer } } = siteContent;
 const footerOwner = profile.name.en || siteName || 'Mengyang Gao';
 
 const {
@@ -40,16 +41,12 @@ const {
   modifiedTime = '',
   tags = [],
   author = profile.name.en || profile.name.zhHans || profile.name.zhHant,
-  initialLang = 'en',
+  homeLanguage,
+  contentLanguage,
 } = Astro.props;
-const documentLang = initialLang === 'zh-Hans' || initialLang === 'zh-Hant' ? initialLang : 'en';
-const htmlLang = documentLang === 'zh-Hans' ? 'zh-CN' : documentLang === 'zh-Hant' ? 'zh-HK' : 'en';
-const ogLocale = documentLang === 'zh-Hans' ? 'zh_CN' : documentLang === 'zh-Hant' ? 'zh_HK' : 'en_US';
-const ogLocaleAlternates = documentLang === 'en'
-  ? ['zh_CN', 'zh_HK']
-  : documentLang === 'zh-Hans'
-    ? ['en_US', 'zh_HK']
-    : ['en_US', 'zh_CN'];
+const initialLang = homeLanguage || contentLanguage || 'en';
+const pageLocale = languages.find(lang => lang.id === initialLang)!;
+const ogLocaleAlternates = homeLanguage ? languages.filter(lang => lang.id !== homeLanguage) : [];
 const site = resolveSite(Astro.site);
 const canonicalPathname = Astro.url.pathname === '/' || Astro.url.pathname.endsWith('/')
   ? Astro.url.pathname
@@ -62,7 +59,7 @@ const personJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: profile.name.en,
-  image: profile.avatar,
+  image: profile.avatar ? new URL(profile.avatar, site).href : undefined,
   email: profile.email,
   url: siteRoot,
   sameAs: getSameAsLinks()
@@ -72,14 +69,14 @@ const websiteJsonLd = {
   '@type': 'WebSite',
   name: siteName,
   url: siteRoot,
-  inLanguage: ['en', 'zh-CN', 'zh-HK']
+  inLanguage: languages.map(lang => lang.id)
 };
 const extraJsonLd = (Array.isArray(jsonLd) ? jsonLd : [jsonLd]).filter(Boolean);
 const structuredData = [personJsonLd, websiteJsonLd, ...extraJsonLd];
 ---
 
 <!doctype html>
-<html lang={htmlLang} data-lang={documentLang} data-theme="light" data-shell-layout="desktop">
+<html lang={initialLang} data-lang={homeLanguage || 'en'} data-fixed-language={homeLanguage} data-content-language={contentLanguage} data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -89,8 +86,8 @@ const structuredData = [personJsonLd, websiteJsonLd, ...extraJsonLd];
     <meta name="robots" content={noIndex ? 'noindex,nofollow' : 'index,follow'} />
     <meta property="og:type" content={pageType} />
     <meta property="og:site_name" content={siteName} />
-    <meta property="og:locale" content={ogLocale} />
-    {ogLocaleAlternates.map((locale) => <meta property="og:locale:alternate" content={locale} />)}
+    <meta property="og:locale" content={pageLocale.og} />
+    {ogLocaleAlternates.map((locale) => <meta property="og:locale:alternate" content={locale.og} />)}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -104,48 +101,43 @@ const structuredData = [personJsonLd, websiteJsonLd, ...extraJsonLd];
     {pageType === 'article' && author && <meta property="article:author" content={author} />}
     {pageType === 'article' &&
       tags.map((tag) => <meta property="article:tag" content={tag} />)}
-    <link rel="canonical" href={canonical} />
+    {!noIndex && <link rel="canonical" href={canonical} />}
+    {homeLanguage && languages.map(lang => <link rel="alternate" hreflang={lang.id} href={new URL(lang.path, site).href} />)}
+    {homeLanguage && <link rel="alternate" hreflang="x-default" href={siteRoot} />}
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title={`${siteName} RSS`} href="/rss.xml" />
     {
       structuredData.map((item) => (
-        <script is:inline type="application/ld+json" set:html={JSON.stringify(item)}></script>
+        <script is:inline type="application/ld+json" set:html={JSON.stringify(item).replace(/</g, '\\u003c')}></script>
       ))
     }
     <link rel="icon" href="/assets/images/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap"
-      rel="stylesheet"
-    />
     {plausibleDomain && <script is:inline defer data-domain={plausibleDomain} src={plausibleScript}></script>}
     {umamiScript && umamiWebsiteId && <script is:inline defer src={umamiScript} data-website-id={umamiWebsiteId}></script>}
     <script is:inline>
       (() => {
-        if (location.hostname !== 'mengyanggao.github.io') return;
-        location.replace(`https://gaomengyang.com${location.pathname}${location.search}${location.hash}`);
-      })();
-    </script>
-    <script is:inline>
-      (() => {
-        const key = 'site-theme';
         const root = document.documentElement;
         try {
-          const saved = localStorage.getItem(key);
-          const theme = saved === 'dark' || saved === 'light' ? saved : 'light';
-          root.dataset.theme = theme;
-        } catch {
-          root.dataset.theme = 'light';
-        }
+          const theme = localStorage.getItem('site-theme');
+          if (theme === 'dark' || theme === 'light') root.dataset.theme = theme;
+          if (!root.dataset.fixedLanguage) {
+            const saved = localStorage.getItem('site-lang');
+            const lang = saved === 'zh' ? 'zh-Hans' : saved;
+            if (lang === 'en' || lang === 'zh-Hans' || lang === 'zh-Hant') {
+              root.dataset.lang = lang;
+              if (!root.dataset.contentLanguage) root.lang = lang;
+            }
+          }
+        } catch {}
       })();
     </script>
+    <slot name="head" />
   </head>
   <body>
     <a class="skip-link" href="#main-content">
-      <span class="lang-en">Skip to main content</span>
-      <span class="lang-zh-hans">跳转到正文内容</span>
-      <span class="lang-zh-hant">跳轉到正文內容</span>
+      <span class="lang-en" lang="en">Skip to main content</span>
+      <span class="lang-zh-hans" lang="zh-Hans">跳转到正文内容</span>
+      <span class="lang-zh-hant" lang="zh-Hant">跳轉到正文內容</span>
     </a>
     <slot />
     <footer class="site-foot">
@@ -168,9 +160,6 @@ const structuredData = [personJsonLd, websiteJsonLd, ...extraJsonLd];
       </p>
     </footer>
 
-    <script>
-      import { initSiteShell } from '../scripts/site-shell';
-      initSiteShell();
-    </script>
+    <script src="../scripts/site-shell.ts"></script>
   </body>
 </html>

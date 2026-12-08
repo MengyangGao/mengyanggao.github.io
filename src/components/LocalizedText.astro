@@ -10,6 +10,6 @@ interface Props {
 const { text, prefix = '', suffix = '' } = Astro.props;
 ---
 
-<span class="lang-en">{prefix}{text.en}{suffix}</span>
-<span class="lang-zh-hans">{prefix}{text.zhHans}{suffix}</span>
-<span class="lang-zh-hant">{prefix}{text.zhHant}{suffix}</span>
+<span class="lang-en" lang="en">{prefix}{text.en}{suffix}</span>
+<span class="lang-zh-hans" lang="zh-Hans">{prefix}{text.zhHans}{suffix}</span>
+<span class="lang-zh-hant" lang="zh-Hant">{prefix}{text.zhHant}{suffix}</span>

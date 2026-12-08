@@ -19,5 +19,6 @@ dist/
 
 __pycache__/
 public/assets/content/
+public/assets/previews/
 public/blog/
 .cache/

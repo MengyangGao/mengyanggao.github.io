@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from './Header.astro';
+import MediaCollection from './MediaCollection.astro';
+import PageHero from './PageHero.astro';
+import { buildWorkCard, createCollectionPageJsonLd, createListItem } from '../lib/page-helpers';
+import { getSectionWorks, type WorkSection } from '../lib/metadata';
+import { getSiteContent } from '../lib/site-content';
+
+const { section } = Astro.props as { section: WorkSection };
+const { pages, siteName, seo } = getSiteContent();
+const page = pages[`${section}Index`];
+const works = getSectionWorks(section);
+const cards = works.map(buildWorkCard).sort((a, b) => b.timestamp - a.timestamp);
+const url = new URL(`/${section}/`, Astro.site).href;
+const itemList = cards.map((card, index) => createListItem(card.title, card.href, index + 1));
+const jsonLd: Record<string, unknown>[] = [
+  createCollectionPageJsonLd(`${siteName} ${page.heroTitle.en}`, url, itemList),
+];
+if (section === 'music') {
+  for (const work of works) {
+    if (work.platform !== 'bilibili' || !work.data) continue;
+    const video = work.data;
+    const cover = video.cover_local || video.cover_url;
+    if (!cover) continue;
+    jsonLd.push({
+      '@context': 'https://schema.org', '@type': 'VideoObject',
+      name: video.title, description: video.description || page.heroDescription.en,
+      thumbnailUrl: new URL(cover, Astro.site).href,
+      uploadDate: new Date(video.pubdate * 1000).toISOString(),
+      interactionStatistic: {
+        '@type': 'InteractionCounter', interactionType: { '@type': 'WatchAction' },
+        userInteractionCount: video.view,
+      },
+      url: video.url,
+    });
+  }
+}
+const gridId = section === 'music' ? 'music-video-grid' : `${section}-repo-grid`;
+---
+<BaseLayout title={`${page.heroTitle.en} | ${siteName}`} description={seo[`${section}Description`]} jsonLd={jsonLd}>
+  <Header active={section} />
+  <main id="main-content" class="page-shell">
+    <PageHero title={page.heroTitle} description={page.heroDescription} />
+    {cards.length > 0 && <MediaCollection id={gridId} items={cards} title={page.itemsTitle} />}
+  </main>
+</BaseLayout>

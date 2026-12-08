@@ -1,4 +1,5 @@
 ---
+import MarkdownCopy from "../../components/MarkdownCopy.astro";
 import type { CollectionEntry } from 'astro:content';
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -7,11 +8,12 @@ import GiscusComments from '../../components/GiscusComments.astro';
 import { getSiteContent, resolveContentAssetPath } from '../../lib/site-content';
 import { estimateReadingMinutes } from '../../lib/reading-time';
 import { resolveSite } from '../../lib/site-url';
-import { resolveTitle } from '../../lib/localized-text';
+import { postPath, postTitle } from '../../lib/page-helpers';
+import katexCss from 'katex/dist/katex.min.css?url';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog', ({ data }) => !data.draft);
-  return posts.map((post) => ({ params: { slug: post.id.replace(/\.md$/, '') }, props: { post } }));
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
 }
 
 type Props = { post: CollectionEntry<'blog'> };
@@ -19,26 +21,22 @@ const { post } = Astro.props;
 const siteContent = getSiteContent();
 const { pages, siteName, profile } = siteContent;
 const pageText = pages.blogPost;
-const { Content } = await render(post);
+const { Content, remarkPluginFrontmatter } = await render(post);
 const readMins = estimateReadingMinutes(post.body || '');
 const sourceUrl = String(post.data.url || '').trim();
-const postTitle = resolveTitle(post.data, 'zhHans');
-const postDescription = String(post.data.summary || '').trim() || postTitle;
-const hasZhText = Boolean(String(post.data.title_zh || post.data.summary || '').trim());
-const hasEnText = Boolean(String(post.data.title_en || post.data.summary || '').trim());
-const inLanguage = hasZhText && hasEnText ? ['zh-CN', 'zh-HK', 'en'] : hasZhText ? ['zh-CN', 'zh-HK'] : 'en';
+const title = postTitle(post);
+const postDescription = String(post.data.summary || '').trim() || title;
 const site = resolveSite(Astro.site);
-const slug = post.id.replace(/\.md$/, '');
-const pageUrl = new URL(`/blog/${slug}/`, site).toString();
-const coverImage = resolveContentAssetPath(post.data.cover_image) || resolveContentAssetPath(profile.avatar) || profile.avatar || '';
+const pageUrl = new URL(postPath(post), site).href;
+const coverImage = resolveContentAssetPath(post.data.cover_image) || profile.avatar;
 const blogPostingJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'BlogPosting',
-  headline: postTitle,
+  headline: title,
   description: postDescription,
   datePublished: post.data.publish_date.toISOString(),
   dateModified: (post.data.modify_date || post.data.publish_date).toISOString(),
-  inLanguage,
+  inLanguage: post.data.language,
   url: pageUrl,
   mainEntityOfPage: pageUrl,
   author: {
@@ -50,12 +48,12 @@ const blogPostingJsonLd = {
     name: profile.name.en,
   },
   keywords: post.data.tags,
-  image: coverImage || undefined,
+  image: coverImage ? new URL(coverImage, site).href : undefined,
 };
 ---
 
 <BaseLayout
-  title={`${postTitle} | ${siteName}`}
+  title={`${title} | ${siteName}`}
   description={postDescription}
   jsonLd={blogPostingJsonLd}
   image={post.data.cover_image}
@@ -64,34 +62,36 @@ const blogPostingJsonLd = {
   modifiedTime={(post.data.modify_date || post.data.publish_date).toISOString()}
   tags={post.data.tags}
   author={profile.name.en}
+  contentLanguage={post.data.language}
 >
+  {remarkPluginFrontmatter.hasMath && <link slot="head" rel="stylesheet" href={katexCss} />}
   <Header active="blog" />
 
   <main id="main-content" class="page-shell">
-    <article class="article-panel">
+    <article class="article-panel" lang={post.data.language}>
       <header class="article-header">
-        <h1 class="article-title">{postTitle}</h1>
+        <h1 class="article-title">{title}</h1>
         <p class="article-date">
-          <span class="lang-en">{pageText.publishedAtLabel.en}</span>
-          <span class="lang-zh-hans">{pageText.publishedAtLabel.zhHans}</span>
-          <span class="lang-zh-hant">{pageText.publishedAtLabel.zhHant}</span> {post.data.publish_date.toISOString().slice(0, 10)}
+          <span class="lang-en" lang="en">{pageText.publishedAtLabel.en}</span>
+          <span class="lang-zh-hans" lang="zh-Hans">{pageText.publishedAtLabel.zhHans}</span>
+          <span class="lang-zh-hant" lang="zh-Hant">{pageText.publishedAtLabel.zhHant}</span> {post.data.publish_date.toISOString().slice(0, 10)}
           {' · '}
-          <span class="lang-en">{pageText.readTime.en.replace('{count}', String(readMins))}</span>
-          <span class="lang-zh-hans">{pageText.readTime.zhHans.replace('{count}', String(readMins))}</span>
-          <span class="lang-zh-hant">{pageText.readTime.zhHant.replace('{count}', String(readMins))}</span>
+          <span class="lang-en" lang="en">{pageText.readTime.en.replace('{count}', String(readMins))}</span>
+          <span class="lang-zh-hans" lang="zh-Hans">{pageText.readTime.zhHans.replace('{count}', String(readMins))}</span>
+          <span class="lang-zh-hant" lang="zh-Hant">{pageText.readTime.zhHant.replace('{count}', String(readMins))}</span>
         </p>
         {post.data.modify_date && post.data.modify_date.getTime() !== post.data.publish_date.getTime() && (
           <p class="article-date">
-            <span class="lang-en">{pageText.modifiedAtLabel.en}</span>
-            <span class="lang-zh-hans">{pageText.modifiedAtLabel.zhHans}</span>
-            <span class="lang-zh-hant">{pageText.modifiedAtLabel.zhHant}</span> {post.data.modify_date.toISOString().slice(0, 10)}
+            <span class="lang-en" lang="en">{pageText.modifiedAtLabel.en}</span>
+            <span class="lang-zh-hans" lang="zh-Hans">{pageText.modifiedAtLabel.zhHans}</span>
+            <span class="lang-zh-hant" lang="zh-Hant">{pageText.modifiedAtLabel.zhHant}</span> {post.data.modify_date.toISOString().slice(0, 10)}
           </p>
         )}
         {sourceUrl && (
           <p class="article-date">
-            <span class="lang-en">{pageText.alsoAtLabel.en}</span>
-            <span class="lang-zh-hans">{pageText.alsoAtLabel.zhHans}</span>
-            <span class="lang-zh-hant">{pageText.alsoAtLabel.zhHant}</span>{' '}
+            <span class="lang-en" lang="en">{pageText.alsoAtLabel.en}</span>
+            <span class="lang-zh-hans" lang="zh-Hans">{pageText.alsoAtLabel.zhHans}</span>
+            <span class="lang-zh-hant" lang="zh-Hant">{pageText.alsoAtLabel.zhHant}</span>{' '}
             <a href={sourceUrl} target="_blank" rel="noopener noreferrer">{sourceUrl}</a>
           </p>
         )}
@@ -100,6 +100,7 @@ const blogPostingJsonLd = {
         <Content />
       </section>
     </article>
+    <MarkdownCopy />
     <GiscusComments />
   </main>
 </BaseLayout>

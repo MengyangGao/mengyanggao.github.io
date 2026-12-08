@@ -46,12 +46,14 @@ socialLinks:
     label: LinkedIn
     href: https://www.linkedin.com/in/mengyang-gao/
   - id: x
+    showOnHome: false
     label: X
     href: https://x.com/Mengyang_G
   - id: wechat
     label: Wechat
     href: /contact/wechat/
   - id: bilibili
+    showOnHome: false
     label: Bilibili
     href: https://m.bilibili.com/space/95498738
   - id: zhihu
@@ -79,35 +81,7 @@ linkTargets:
     music:
       - https://www.bilibili.com/video/BV1ZXqfYwEed/
 
-sectionOrder:
-  - blog
-  - robotics
-  - software
-  - music
-
-navigation:
-  - key: home
-    href: /
-    labels: { en: Home, zhHans: 主页, zhHant: 主頁 }
-  - key: blog
-    href: /blog/
-    labels: { en: Blog, zhHans: 博客, zhHant: 博客 }
-  - key: robotics
-    href: /robotics/
-    labels: { en: Robotics, zhHans: 机器人, zhHant: 機器人 }
-  - key: software
-    href: /software/
-    labels: { en: Software, zhHans: 软件, zhHant: 軟體 }
-  - key: music
-    href: /music/
-    labels: { en: Music, zhHans: 音乐, zhHant: 音樂 }
-  - key: archives
-    href: /archives/
-    labels: { en: Archives, zhHans: 归档, zhHant: 歸檔 }
-
-socialRows:
-  - [github, linkedin, x]
-  - [wechat, bilibili, zhihu]
+navigation: [blog, robotics, software, music, archives]
 
 # 只有 href 是必填项；标题和分类默认从已有页面/抓取数据推导，卡片按最新日期排序。
 selectedWork:
