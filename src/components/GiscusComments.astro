@@ -9,12 +9,9 @@ const config = { ...embed, loading: 'lazy', themeLight, themeDark };
   <section class="panel comments-panel" data-comments={JSON.stringify(config)}>
     <div class="section-head">
       <h2 class="section-title"><LocalizedTextView text={title} /></h2>
+      <a class="discussions-link" href={`https://github.com/${embed.repo}/discussions`}>GitHub Discussions</a>
     </div>
-    <p data-comments-fallback hidden>
-      <a href={`https://github.com/${embed.repo}/discussions`}>GitHub Discussions</a>
-    </p>
     <div class="giscus"></div>
-    <noscript><a href={`https://github.com/${embed.repo}/discussions`}>GitHub Discussions</a></noscript>
   </section>
 )}
 
@@ -28,12 +25,10 @@ const config = { ...embed, loading: 'lazy', themeLight, themeDark };
       theme: html.dataset.theme === 'dark' ? themeDark : themeLight,
       lang: html.dataset.lang === 'zh-Hant' ? 'zh-TW' : html.dataset.lang === 'zh-Hans' ? 'zh-CN' : 'en',
     });
-    const showFallback = () => root.querySelector('[data-comments-fallback]')?.removeAttribute('hidden');
     const load = () => {
       try {
         localStorage.getItem('giscus-session');
       } catch {
-        showFallback();
         return;
       }
       const script = document.createElement('script');
@@ -41,7 +36,6 @@ const config = { ...embed, loading: 'lazy', themeLight, themeDark };
       script.async = true;
       script.crossOrigin = 'anonymous';
       Object.assign(script.dataset, embed, current());
-      script.addEventListener('error', showFallback, { once: true });
 
       const sync = () => {
         const frame = root.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
@@ -49,10 +43,7 @@ const config = { ...embed, loading: 'lazy', themeLight, themeDark };
       };
       script.addEventListener('load', () => {
         const frame = root.querySelector('iframe.giscus-frame');
-        if (!frame) {
-          showFallback();
-          return;
-        }
+        if (!frame) return;
         frame.addEventListener('load', sync, { once: true });
         new MutationObserver(sync).observe(html, { attributeFilter: ['data-theme', 'data-lang'] });
       }, { once: true });
@@ -70,4 +61,5 @@ const config = { ...embed, loading: 'lazy', themeLight, themeDark };
 
 <style>
   .giscus { margin-top: 0.3rem; width: 100%; }
+  .discussions-link { color: var(--muted); font-size: 0.82rem; }
 </style>

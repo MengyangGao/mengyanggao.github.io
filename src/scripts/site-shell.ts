@@ -43,7 +43,13 @@ if (themeToggle) {
   themeToggle.addEventListener('click', () => {
     const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
     root.dataset.theme = theme;
+    root.dataset.themeOverride = '';
     remember('site-theme', theme);
+    updateTheme();
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+    if (root.hasAttribute('data-theme-override')) return;
+    root.dataset.theme = event.matches ? 'dark' : 'light';
     updateTheme();
   });
 }

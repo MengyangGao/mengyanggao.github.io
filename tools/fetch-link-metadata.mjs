@@ -16,25 +16,49 @@ const imageTypes = {
 const maxImageBytes = 8 * 1024 * 1024;
 const githubHost = 'api.github.com';
 
-async function request(url, consume) {
-  const host = new URL(url).hostname;
+const redirectStatuses = new Set([301, 302, 303, 307, 308]);
+const maxRedirects = 3;
+
+function permanentError(message) {
+  return Object.assign(new Error(message), { permanent: true });
+}
+
+async function request(url, consume, assetHost) {
+  const source = new URL(url);
+  const allowsHost = assetHost ?? (host => host === source.hostname);
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   const headers = { 'User-Agent': 'Mozilla/5.0 (compatible; PersonalSiteMetadata/1.0)' };
-  if (host === githubHost) {
+  if (!assetHost && source.hostname === githubHost) {
     headers.Accept = 'application/vnd.github+json';
     headers['X-GitHub-Api-Version'] = '2022-11-28';
     if (token) headers.Authorization = `Bearer ${token}`;
   }
+
   for (let attempt = 0; ; attempt += 1) {
     try {
-      const response = await fetch(url, { headers, redirect: host === githubHost ? 'follow' : 'error', signal: AbortSignal.timeout(12_000) });
-      if (!response.ok) {
+      const signal = AbortSignal.timeout(12_000);
+      let target = source;
+      for (let redirects = 0; ; redirects += 1) {
+        if (target.protocol !== 'https:' || target.username || target.password || target.port || !allowsHost(target.hostname)) {
+          throw permanentError('Request destination is outside the HTTPS allowlist');
+        }
+        const response = await fetch(target.href, { headers, redirect: 'manual', signal });
+        if (response.ok) return await consume(response);
+
         await response.body?.cancel();
-        const error = new Error(`HTTP ${response.status}`);
-        error.permanent = response.status < 500 && ![408, 429].includes(response.status);
-        throw error;
+        if (redirectStatuses.has(response.status)) {
+          const location = response.headers.get('location');
+          if (!location || !URL.canParse(location, target) || redirects >= maxRedirects) {
+            throw permanentError('Invalid or excessive HTTP redirects');
+          }
+          target = new URL(location, target);
+          continue;
+        }
+
+        const message = `HTTP ${response.status}`;
+        if (response.status < 500 && ![408, 429].includes(response.status)) throw permanentError(message);
+        throw new Error(message);
       }
-      return await consume(response);
     } catch (error) {
       if (attempt === 2 || error.permanent) throw error;
       await sleep(400 * 2 ** attempt);
@@ -88,7 +112,7 @@ async function fetchRepo(id, previous) {
         base: data.download_url || `https://raw.githubusercontent.com/${repo.full_name}/HEAD/README.md`,
         text: data.content && data.encoding === 'base64'
           ? Buffer.from(data.content, 'base64').toString('utf8')
-          : data.download_url ? await request(data.download_url, response => response.text()) : '',
+          : data.download_url ? await request(data.download_url, response => response.text(), allowedAssetHost) : '',
       };
     }, null),
   ]);
@@ -119,17 +143,14 @@ async function fetchVideo(id, previous) {
   }, previous);
 }
 
-function allowedCoverHost(host) {
+function allowedAssetHost(host) {
   return ['github.com', 'githubusercontent.com', 'githubassets.com', 'hdslb.com', 'creativecommons.org']
     .some(domain => host === domain || host.endsWith(`.${domain}`));
 }
 
-async function downloadCover(url) {
+export async function downloadCover(url) {
   const source = new URL(url);
-  source.protocol = 'https:';
-  if (!allowedCoverHost(source.hostname) || source.username || source.password || source.port) {
-    throw new Error('Cover host is outside the mirror allowlist');
-  }
+  if (source.protocol === 'http:') source.protocol = 'https:';
   return request(source.href, async response => {
     const extension = imageTypes[response.headers.get('content-type')?.split(';')[0]];
     if (!extension || Number(response.headers.get('content-length')) > maxImageBytes) {
@@ -155,7 +176,7 @@ async function downloadCover(url) {
     await sharp(bytes, { animated: extension === 'gif' || extension === 'webp', limitInputPixels: 100_000_000 })
       .resize(1, 1).webp().toBuffer();
     return { bytes, extension };
-  });
+  }, allowedAssetHost);
 }
 
 async function atomicWrite(file, data) {

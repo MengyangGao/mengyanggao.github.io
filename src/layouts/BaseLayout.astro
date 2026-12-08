@@ -117,10 +117,16 @@ const structuredData = [personJsonLd, websiteJsonLd, ...extraJsonLd];
     <script is:inline>
       (() => {
         const root = document.documentElement;
+        root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         try {
           const theme = localStorage.getItem('site-theme');
-          if (theme === 'dark' || theme === 'light') root.dataset.theme = theme;
-          if (!root.dataset.fixedLanguage) {
+          if (theme === 'dark' || theme === 'light') {
+            root.dataset.theme = theme;
+            root.dataset.themeOverride = '';
+          }
+          if (root.dataset.fixedLanguage) {
+            localStorage.setItem('site-lang', root.dataset.fixedLanguage);
+          } else {
             const saved = localStorage.getItem('site-lang');
             const lang = saved === 'zh' ? 'zh-Hans' : saved;
             if (lang === 'en' || lang === 'zh-Hans' || lang === 'zh-Hant') {
