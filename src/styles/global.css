@@ -898,6 +898,8 @@ footer.site-foot {
   }
 
   .profile-identity h1 { font-size: clamp(1.95rem, 7vw, 3rem); }
+  .profile-contact { display: grid; gap: 0.12rem; }
+  .profile-contact a { justify-self: start; }
   .profile-links { gap: 0 0.65rem; }
   .plain-media-item.has-image { grid-template-columns: 1fr; gap: 0.8rem; }
   .plain-media-thumb { max-width: min(100%, 360px); }
