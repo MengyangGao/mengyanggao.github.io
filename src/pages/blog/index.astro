@@ -23,10 +23,10 @@ const blogCollectionJsonLd = createCollectionPageJsonLd(
 );
 ---
 
-<BaseLayout title={`${pageText.heroTitle.en} | ${siteName}`} description={seo.blogDescription} jsonLd={blogCollectionJsonLd}>
+<BaseLayout title={pageText.heroTitle.en} description={seo.blogDescription} jsonLd={blogCollectionJsonLd}>
   <Header active="blog" />
 
-  <main id="main-content" class="page-shell">
+  <main id="main-content" class="page-shell" tabindex="-1">
     <PageHero title={pageText.heroTitle} description={pageText.heroDescription} />
 
     <section class="section">
@@ -34,14 +34,15 @@ const blogCollectionJsonLd = createCollectionPageJsonLd(
         {localCards.map((post) => (
           <PlainMediaItem
             title={post.title}
+            heading="h2"
             href={post.href}
             external={false}
             image={post.image || null}
             secondaryUrl={post.sourceUrl}
             description={post.description}
             stats={[
-              { platform: 'text', icon: 'calendar', value: post.publishDate },
-              { platform: 'text', value: post.readTime },
+              { icon: 'calendar', value: post.publishDate },
+              { value: post.readTime },
             ]}
           />
         ))}

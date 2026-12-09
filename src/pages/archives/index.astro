@@ -26,13 +26,13 @@ const archivesJsonLd = createCollectionPageJsonLd(
 ---
 
 <BaseLayout
-  title={`${pageText.heroTitle.en} | ${siteName}`}
+  title={pageText.heroTitle.en}
   description={seo.archivesDescription}
   jsonLd={archivesJsonLd}
 >
   <Header active="archives" />
 
-  <main id="main-content" class="page-shell">
+  <main id="main-content" class="page-shell" tabindex="-1">
     <PageHero title={pageText.heroTitle} description={pageText.heroDescription} />
 
     <section class="section">

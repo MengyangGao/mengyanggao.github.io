@@ -21,7 +21,11 @@ export async function inspectContent(root) {
   const posts = new Map();
   const markdown = await createMarkdownProcessor({ syntaxHighlight: false, remarkPlugins: [remarkArticle] });
 
-  for (const entry of await readdir(blog, { withFileTypes: true })) {
+  const entries = await readdir(blog, { withFileTypes: true }).catch(error => {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  });
+  for (const entry of entries) {
     if (entry.name === '.DS_Store') continue;
     if (!entry.isDirectory() || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.name)) {
       throw new Error(`Invalid blog directory: ${entry.name}`);

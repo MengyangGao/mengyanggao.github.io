@@ -9,13 +9,8 @@ interface Props {
 }
 
 const { active = 'home', homeLanguage } = Astro.props;
-const { siteName, profile, pages, home } = getSiteContent();
+const { pages, home } = getSiteContent();
 const homePath = languages.find(lang => lang.id === homeLanguage)?.path || '/';
-const brand = {
-  en: profile.name.en ? `${profile.name.en}'s Page` : siteName,
-  zhHans: `${profile.name.zhHans}的主页`,
-  zhHant: `${profile.name.zhHant}的主頁`,
-};
 const menuLabel = { en: 'Menu', zhHans: '菜单', zhHant: '選單' };
 const links = home.navigation.map(key => ({ key, labels: pages[`${key}Index`].heroTitle }));
 ---
@@ -34,9 +29,8 @@ const links = home.navigation.map(key => ({ key, labels: pages[`${key}Index`].he
     </button>
 
     <a class="brand" href={homePath} data-home-link>
-        <span class="brand-text">
-          <LocalizedTextView text={brand} />
-        </span>
+      <img class="brand-mark" src="/assets/images/favicon.svg" width="22" height="22" alt="" />
+      <span class="brand-text"><LocalizedTextView text={home.siteTitle} /></span>
     </a>
 
     <nav class="nav nav-desktop" aria-label="Main navigation">
@@ -55,7 +49,7 @@ const links = home.navigation.map(key => ({ key, labels: pages[`${key}Index`].he
         <span>RSS</span>
       </a>
       <button type="button" class="switch-compact switch-theme" data-toggle-theme aria-label="Dark mode" aria-pressed="false" hidden>
-        <span data-theme-value="light" title="Light mode">
+        <span class="theme-light">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="4"></circle>
             <path d="M12 2.5v2"></path>
@@ -68,20 +62,16 @@ const links = home.navigation.map(key => ({ key, labels: pages[`${key}Index`].he
             <path d="m17.66 6.34 1.41-1.41"></path>
           </svg>
         </span>
-        <span class="switch-sep" aria-hidden="true">/</span>
-        <span data-theme-value="dark" title="Dark mode">
+        <span class="theme-dark">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
           </svg>
         </span>
       </button>
       <nav class="switch-compact language-switch" aria-label="Language">
-        {languages.map((lang, index) => (
-          <>
-            {index > 0 && <span class="switch-sep" aria-hidden="true">/</span>}
+        {languages.map(lang => (
             <a href={lang.path} lang={lang.id} aria-label={`${lang.short} ${lang.label}`} data-lang-value={lang.id}
               aria-current={lang.id === (homeLanguage || 'en') ? 'true' : undefined}>{lang.short}</a>
-          </>
         ))}
       </nav>
     </div>
@@ -113,18 +103,16 @@ const links = home.navigation.map(key => ({ key, labels: pages[`${key}Index`].he
   z-index: 30;
   background: var(--topbar-bg);
   border-bottom: 1px solid var(--line);
-  transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
-:global(html.topbar-hidden) .topbar:not(:focus-within) { transform: translateY(-100%); }
-
 .topbar-inner {
-  max-width: var(--home-content-max);
+  max-width: var(--content-width);
   margin: 0 auto;
-  padding: 0.12rem 1rem;
+  padding: 0.35rem var(--gutter);
+  min-height: 3.5rem;
   display: grid;
   grid-template-areas: 'brand nav actions';
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 0.55rem;
 }
@@ -155,15 +143,15 @@ const links = home.navigation.map(key => ({ key, labels: pages[`${key}Index`].he
   grid-area: brand;
   display: inline-flex;
   align-items: center;
-  gap: 0;
+  gap: 0.55rem;
   text-decoration: none;
   color: var(--ink);
   justify-self: start;
 }
 
 .brand-text {
-  font-size: 0.88rem;
-  font-weight: 700;
+  font-size: 0.91rem;
+  font-weight: 750;
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
@@ -173,7 +161,7 @@ const links = home.navigation.map(key => ({ key, labels: pages[`${key}Index`].he
   display: flex;
   justify-content: center;
   flex-wrap: nowrap;
-  gap: 0.56rem;
+  gap: clamp(0.68rem, 1.55vw, 1.25rem);
   width: auto;
   justify-self: center;
 }
@@ -206,11 +194,11 @@ const links = home.navigation.map(key => ({ key, labels: pages[`${key}Index`].he
   gap: 0.05rem;
   border-radius: 8px;
   border: 1px solid transparent;
-  min-height: 30px;
+  min-height: 34px;
   padding: 0.02rem 0.08rem;
   background: transparent;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
@@ -231,11 +219,6 @@ const links = home.navigation.map(key => ({ key, labels: pages[`${key}Index`].he
   line-height: 1;
 }
 
-.switch-compact .switch-sep {
-  padding: 0;
-  color: var(--chip-text);
-}
-
 .switch-compact a {
   display: inline-grid;
   place-items: center;
@@ -244,40 +227,34 @@ const links = home.navigation.map(key => ({ key, labels: pages[`${key}Index`].he
   color: inherit;
   text-decoration: none;
 }
-.switch-compact a[aria-current], .switch-compact span.active {
+.switch-compact a[aria-current] {
   color: var(--ink);
-  font-weight: 800;
+  background: var(--accent-soft);
+  border-radius: 5px;
 }
 
 .switch-theme {
-  gap: 0.04rem;
-  padding-inline: 0.04rem;
+  justify-content: center;
+  min-width: 34px;
 }
+.switch-theme .theme-dark,
+:global(html[data-theme='dark']) .switch-theme .theme-light { display: none; }
 
-.switch-theme span:not(.switch-sep) {
-  width: 1.14rem;
-  height: 1.14rem;
-  padding: 0;
-}
+:global(html[data-theme='dark']) .switch-theme .theme-dark { display: inline-flex; }
 
 .switch-theme svg {
-  width: 0.78rem;
-  height: 0.78rem;
-  display: block;
+  width: 1rem;
+  height: 1rem;
 }
 
-.switch-theme .switch-sep {
-  width: auto;
-  height: auto;
-  padding: 0;
-  line-height: 1;
-}
+.brand-mark { flex: none; }
 
 .topbar-actions {
   grid-area: actions;
   display: inline-flex;
   align-items: center;
-  gap: 0.16rem;
+  gap: clamp(0.15rem, 0.7vw, 0.6rem);
+  padding-inline-start: 0.45rem;
   justify-self: end;
 }
 
@@ -326,13 +303,17 @@ const links = home.navigation.map(key => ({ key, labels: pages[`${key}Index`].he
     display: none;
   }
 
-  .brand, .brand-text {
+  .brand-text {
     min-width: 0;
-    font-size: 0.84rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 0.81rem;
+    line-height: 1.22;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
+
+  .brand-mark { width: 18px; height: 18px; }
+  .brand { gap: 0.35rem; }
+  .topbar-actions { padding-inline-start: 0; }
 
   .mobile-drawer:popover-open {
     position: fixed;
@@ -395,6 +376,6 @@ const links = home.navigation.map(key => ({ key, labels: pages[`${key}Index`].he
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .topbar, .switch-compact { transition: none; }
+  .switch-compact { transition: none; }
 }
 </style>

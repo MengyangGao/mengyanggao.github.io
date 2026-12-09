@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHero from '../../components/PageHero.astro';
 import Header from '../../components/Header.astro';
 import { getSiteContent } from '../../lib/site-content';
 import { resolveSite } from '../../lib/site-url';
 
-const { contact, pages, siteName, seo } = getSiteContent();
+const { contact, pages, seo } = getSiteContent();
 const pageText = pages.contact;
 const site = resolveSite(Astro.site);
 const pageUrl = new URL('/contact/wechat/', site).toString();
@@ -17,10 +18,11 @@ const pageJsonLd = {
 };
 ---
 
-<BaseLayout title={`${pageText.wechatTitle.en} | ${siteName}`} description={seo.wechatDescription} jsonLd={pageJsonLd}>
+<BaseLayout title={pageText.wechatTitle.en} description={seo.wechatDescription} jsonLd={pageJsonLd}>
   <Header active="home" />
 
-  <main id="main-content" class="page-shell">
+  <main id="main-content" class="page-shell" tabindex="-1">
+    <PageHero title={pageText.wechatTitle} />
     {contact.wechatQr && (
       <section class="section panel wechat-panel">
         <img class="wechat-qr" src={contact.wechatQr} alt={pageText.wechatAlt.en} loading="lazy" />

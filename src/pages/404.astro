@@ -6,7 +6,7 @@ const title = { en: 'Page not found', zhHans: '找不到页面', zhHant: '找不
 ---
 <BaseLayout title={title.en} noIndex>
   <Header />
-  <main id="main-content" class="page-shell">
+  <main id="main-content" class="page-shell" tabindex="-1">
     <PageHero title={title} />
     <p><a href="/blog/">Blog</a></p>
   </main>

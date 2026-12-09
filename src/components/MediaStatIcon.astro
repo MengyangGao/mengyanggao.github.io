@@ -1,4 +1,5 @@
 ---
+import LocalizedTextView from './LocalizedText.astro';
 import type { CardStat } from '../lib/page-helpers';
 
 interface Props {
@@ -6,8 +7,15 @@ interface Props {
 }
 
 const { icon } = Astro.props;
+const labels = {
+  star: { en: 'Stars: ', zhHans: '星标：', zhHant: '星標：' },
+  fork: { en: 'Forks: ', zhHans: '分支：', zhHant: '分支：' },
+  view: { en: 'Views: ', zhHans: '播放量：', zhHant: '播放量：' },
+  like: { en: 'Likes: ', zhHans: '点赞：', zhHant: '按讚：' },
+};
 ---
 
+{icon !== 'calendar' && <span class="sr-only"><LocalizedTextView text={labels[icon]} /></span>}
 <span class:list={['media-stat-icon', `media-stat-icon-${icon}`]}>
   {icon === 'star' && (
     <svg viewBox="0 0 16 16" aria-hidden="true">

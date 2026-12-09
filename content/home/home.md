@@ -1,5 +1,10 @@
 ---
 # 主页个人信息与布局。简介正文位于本文件 frontmatter 之后。
+siteTitle:
+  en: Mengyang Gao's Page
+  zhHans: 高梦扬的主页
+  zhHant: 高夢揚的主頁
+
 profile:
   name:
     en: Mengyang Gao

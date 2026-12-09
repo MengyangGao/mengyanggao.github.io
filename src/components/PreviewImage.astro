@@ -13,11 +13,11 @@ const height = avatar ? width : width * 9 / 16;
 const prefix = `/assets/previews${src}`;
 const hasPreview = local && existsSync(`public${decodeURI(prefix)}-${width}.webp`);
 const animated = hasPreview && !avatar && /\.gif$/i.test(src);
-const image = (
-  hasPreview
-    ? { src: `${prefix}-${width}.webp`, srcset: `${prefix}-${width}.webp 1x, ${prefix}-${width * 2}.webp 2x` }
-    : { src }
-);
+const variants = `${prefix}-${width}.webp ${width}w, ${prefix}-${width * 2}.webp ${width * 2}w`;
+const image = hasPreview
+  ? { src: `${prefix}-${width}.webp`, srcset: variants,
+      sizes: avatar ? '(max-width: 620px) clamp(72px, 23vw, 114px), 224px' : 'auto, (max-width: 620px) min(90vw, 360px), 220px' }
+  : { src };
 ---
 {animated ? (
   <picture>

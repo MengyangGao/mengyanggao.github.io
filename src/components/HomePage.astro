@@ -45,67 +45,51 @@ const profilePageJsonLd = {
 <BaseLayout title={profile.name[locale.key]} description={seo.homeDescription[locale.key]} jsonLd={profilePageJsonLd} pageType="profile" homeLanguage={language}>
   <Header active="home" homeLanguage={language} />
 
-  <main id="main-content" class="page-shell">
-    <section class="profile-about-panel">
-      <div class="profile-about-grid">
-        <aside class="profile-side">
-          {profile.avatar && <PreviewImage class="avatar" src={profile.avatar} alt={avatarAlt} avatar />}
-          <div class="profile-side-meta">
-            <h1 class="sidebar-title">
-              {avatarAlt}
-            </h1>
-            <div class="sidebar-sub">
-              <p>{profile.email}</p>
-            </div>
-            <div class="social-links">
-              <div class="social-row">
-                {homepageSocialLinks.map((item) => (
-                  <a
-                    href={item.href}
-                    target={item.href.startsWith('http') ? '_blank' : undefined}
-                    rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                  >
-                    <span>{item.label}</span>
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
-        </aside>
-
-        <section class="profile-about-copy">
-          <section class="section first-section about-section">
-            <div class="about-prose" lang={language}><Fragment set:html={aboutHtml} /></div>
+  <main id="main-content" class="page-shell home-shell" tabindex="-1">
+    <section class="profile-grid" aria-labelledby="profile-name">
+      <div class="profile-identity">
+        <h1 id="profile-name">{avatarAlt}</h1>
+        <div class="profile-contact">
+          <a href={`mailto:${profile.email}`}>{profile.email}</a>
+          {profile.location?.[locale.key] && <span>{profile.location[locale.key]}</span>}
+        </div>
+        {homepageSocialLinks.length > 0 && (
+          <ul class="profile-links" role="list">
+            {homepageSocialLinks.map(item => (
+              <li>
+                <a href={item.href} target={item.href.startsWith('http') ? '_blank' : undefined}
+                  rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}>
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {profile.avatar && <PreviewImage class="avatar" src={profile.avatar} alt={avatarAlt} avatar />}
+      <div class="profile-bio">
+        <div class="about-prose" lang={language}><Fragment set:html={aboutHtml} /></div>
+        {interests[locale.key].length > 0 && (
+          <section class="section">
+            <h2 class="section-title">{home.interestsTitle[locale.key]}</h2>
+            <ul class="list">{interests[locale.key].map(item => <li>{item}</li>)}</ul>
           </section>
-          {interests[locale.key].length > 0 && (
-            <section class="section">
-              <h2 class="section-title">{home.interestsTitle[locale.key]}</h2>
-              <ul class="list">{interests[locale.key].map(item => <li>{item}</li>)}</ul>
-            </section>
-          )}
-        </section>
+        )}
       </div>
     </section>
 
-    <section class="content-single">
-      <section class="section">
-        <div class="section-head section-head-rail">
-          <span class="section-head-line" aria-hidden="true"></span>
-          <h2 class="section-title">
-            {home.selectedWorkTitle[locale.key]}
-          </h2>
-          <span class="section-head-line" aria-hidden="true"></span>
-        </div>
-
-        <div class="plain-media-list selected-work-list">
-          {selectedWorkCards.map((item) => (
+    {selectedWorkCards.length > 0 && (
+      <section class="selected-work" aria-labelledby="selected-title">
+        <h2 id="selected-title">{home.selectedWorkTitle[locale.key]}</h2>
+        <div class="plain-media-list">
+          {selectedWorkCards.map(item => (
             <PlainMediaItem
               title={item.localizedTitle[locale.key]}
+              category={item.tag[locale.key]}
               titleLang={language}
               description={item.description}
               href={item.href}
               image={item.image}
-              reserveImageSpace={true}
               languages={item.languages}
               stats={item.stats}
               resources={item.resources}
@@ -114,7 +98,7 @@ const profilePageJsonLd = {
           ))}
         </div>
       </section>
-    </section>
+    )}
     {aboutHtml.includes('<pre') && <MarkdownCopy />}
   </main>
 </BaseLayout>

@@ -8,7 +8,6 @@ import { workId } from './work-id.js';
 export type Post = CollectionEntry<'blog'>;
 export type LanguageStat = { name: string; ratio?: number; color?: string };
 export type CardStat = {
-  platform: 'github' | 'bilibili' | 'text';
   icon?: 'star' | 'fork' | 'view' | 'like' | 'calendar';
   value: string | LocalizedText;
 };
@@ -41,11 +40,11 @@ function dateStats(release: number, latest = 0): CardStat[] {
   const updated = dateLabel(latest);
   const stats: CardStat[] = [];
   if (release) stats.push({
-    platform: 'text', icon: 'calendar',
+    icon: 'calendar',
     value: { en: `Released: ${published}`, zhHans: `发布: ${published}`, zhHant: `發布: ${published}` },
   });
   if (latest && updated !== published) stats.push({
-    platform: 'text', icon: 'calendar',
+    icon: 'calendar',
     value: { en: `Latest: ${updated}`, zhHans: `最新: ${updated}`, zhHant: `最新: ${updated}` },
   });
   return stats;
@@ -93,8 +92,8 @@ export function buildWorkCard(work: ReturnType<typeof getWork>): MediaCard {
       image: data.cover_local || data.cover_url,
       languages: data.languages.map(lang => ({ ...lang, color: languageColors[lang.name] || '#6e7781' })),
       stats: [
-        { platform, icon: 'star', value: number.format(data.stars) },
-        { platform, icon: 'fork', value: number.format(data.forks) },
+        { icon: 'star', value: number.format(data.stars) },
+        { icon: 'fork', value: number.format(data.forks) },
         ...dateStats(Date.parse(data.created_at), timestamp),
       ],
     };
@@ -105,8 +104,8 @@ export function buildWorkCard(work: ReturnType<typeof getWork>): MediaCard {
       title: data.title, description: data.description, href: data.url, timestamp, external: true,
       image: data.cover_local || data.cover_url,
       stats: [
-        { platform, icon: 'view', value: number.format(data.view) },
-        { platform, icon: 'like', value: number.format(data.like) },
+        { icon: 'view', value: number.format(data.view) },
+        { icon: 'like', value: number.format(data.like) },
         ...dateStats(timestamp),
       ],
     };
@@ -124,7 +123,7 @@ function selectedPostCard(post: Post): MediaCard {
     title: postTitle(post), description: post.data.summary || excerpt(body), href, timestamp, external: false,
     image: resolveContentAssetPath(post.data.cover_image) ||
       (firstImage ? new URL(firstImage, `https://local.invalid${href}`).href.replace('https://local.invalid', '') : null),
-    stats: [...dateStats(timestamp, post.data.modify_date?.getTime()), { platform: 'text', value: `${estimateReadingMinutes(body)}m` }],
+    stats: [...dateStats(timestamp, post.data.modify_date?.getTime()), { value: `${estimateReadingMinutes(body)}m` }],
   };
 }
 
@@ -141,9 +140,8 @@ export function buildSelectedWorkCards(selected: HomeContent['selectedWork'], po
       : { en: card.title, zhHans: card.title, zhHant: card.title });
     return {
       ...card,
-      localizedTitle: {
-        en: `[${tag.en}]${title.en}`, zhHans: `[${tag.zhHans}]${title.zhHans}`, zhHant: `[${tag.zhHant}]${title.zhHant}`,
-      },
+      localizedTitle: title,
+      tag,
       description: work.platform === 'bilibili' ? excerpt(card.description) : card.description,
       resources: Object.entries(item.resources).map(([label, href]) => ({ label, href })),
     };

@@ -27,8 +27,7 @@ const plausibleScript = import.meta.env.PUBLIC_PLAUSIBLE_SCRIPT || 'https://plau
 const umamiScript = import.meta.env.PUBLIC_UMAMI_SCRIPT_URL || '';
 const umamiWebsiteId = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID || '';
 const siteContent = getSiteContent();
-const { profile, siteName, seo, home: { footer } } = siteContent;
-const footerOwner = profile.name.en || siteName || 'Mengyang Gao';
+const { profile, siteName, seo, home: { footer, siteTitle } } = siteContent;
 
 const {
   title,
@@ -46,6 +45,8 @@ const {
 } = Astro.props;
 const initialLang = homeLanguage || contentLanguage || 'en';
 const pageLocale = languages.find(lang => lang.id === initialLang)!;
+const brand = siteTitle[pageLocale.key];
+const pageTitle = homeLanguage ? brand : `${title} | ${brand}`;
 const ogLocaleAlternates = homeLanguage ? languages.filter(lang => lang.id !== homeLanguage) : [];
 const site = resolveSite(Astro.site);
 const canonicalPathname = Astro.url.pathname === '/' || Astro.url.pathname.endsWith('/')
@@ -67,7 +68,8 @@ const personJsonLd = {
 const websiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
-  name: siteName,
+  name: siteTitle.en,
+  alternateName: [siteTitle.zhHans, siteTitle.zhHant],
   url: siteRoot,
   inLanguage: languages.map(lang => lang.id)
 };
@@ -80,20 +82,20 @@ const structuredData = [personJsonLd, websiteJsonLd, ...extraJsonLd];
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
+    <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <meta name="author" content={author} />
     <meta name="robots" content={noIndex ? 'noindex,nofollow' : 'index,follow'} />
     <meta property="og:type" content={pageType} />
-    <meta property="og:site_name" content={siteName} />
+    <meta property="og:site_name" content={brand} />
     <meta property="og:locale" content={pageLocale.og} />
     {ogLocaleAlternates.map((locale) => <meta property="og:locale:alternate" content={locale.og} />)}
-    <meta property="og:title" content={title} />
+    <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     {ogImage && <meta property="og:image" content={ogImage} />}
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
+    <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     {ogImage && <meta name="twitter:image" content={ogImage} />}
     {pageType === 'article' && publishedTime && <meta property="article:published_time" content={publishedTime} />}
@@ -154,14 +156,14 @@ const structuredData = [personJsonLd, websiteJsonLd, ...extraJsonLd];
       </p>
       <p class="site-foot-sub site-foot-meta">
         <a href={footer.sourceCodeUrl} target="_blank" rel="noopener noreferrer">
-          {footer.sourceCodeLabel.en}
+          <LocalizedTextView text={footer.sourceCodeLabel} />
         </a>
         <span class="site-foot-sep" aria-hidden="true">
           ·
         </span>
         <span>© {footer.copyrightYear}</span>
         <a href={footer.ownerUrl} target="_blank" rel="noopener noreferrer">
-          {footerOwner}
+          {profile.name.en}
         </a>
       </p>
     </footer>

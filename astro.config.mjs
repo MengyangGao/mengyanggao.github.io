@@ -5,10 +5,14 @@ import rehypeKatex from 'rehype-katex';
 import remarkMath from 'remark-math';
 import { unified } from '@astrojs/markdown-remark';
 import remarkArticle from './src/lib/remark-article.mjs';
+import { siteOriginSchema } from './src/lib/content-schema.ts';
+import { loadPages } from './src/lib/home-content-source.js';
 
 const mode = process.env.NODE_ENV || 'development';
-const site = process.env.PUBLIC_SITE_URL || loadEnv(mode, process.cwd(), 'PUBLIC_').PUBLIC_SITE_URL ||
-  (mode === 'production' ? 'https://gaomengyang.com' : 'http://localhost:4321');
+const site = siteOriginSchema.parse(
+  process.env.PUBLIC_SITE_URL || loadEnv(mode, process.cwd(), 'PUBLIC_').PUBLIC_SITE_URL ||
+  (mode === 'production' ? loadPages(process.env.SITE_CONTENT_DIR || 'content').siteUrl : 'http://localhost:4321'),
+);
 
 export default defineConfig({
   site,

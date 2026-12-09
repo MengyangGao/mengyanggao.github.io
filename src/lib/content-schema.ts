@@ -15,6 +15,10 @@ const localizedValue = z.union([localizedText, text]).transform(value =>
 const navigationKey = z.enum(['blog', 'robotics', 'software', 'music', 'archives']);
 const sectionKey = z.enum(['robotics', 'software', 'music']);
 const httpUrl = z.url({ protocol: /^https?$/ });
+export const siteOriginSchema = httpUrl.refine(value => {
+  const url = new URL(value);
+  return url.href === url.origin + '/';
+}, 'Use a site origin without a path, credentials, query or fragment');
 const rootPath = text.regex(/^\/(?![\/\\])/);
 const link = z.union([httpUrl, rootPath]);
 const assetPath = z.union([link, text.regex(/^(?![./])(?!.*(?:^|\/)\.\.(?:\/|$))[^:\\]+$/), z.literal('')]);
@@ -33,7 +37,7 @@ const commentsJsonSchema = z.object({
   inputPosition: z.enum(['top', 'bottom']).default('top'),
   themeLight: z.string().trim().default('light'),
   themeDark: z.string().trim().default('dark'),
-  title: localizedText,
+  title: localizedText.default({ en: 'Comments', zhHans: '评论', zhHant: '評論' }),
 }).strict().superRefine((comments, ctx) => {
   if (!comments.enabled) return;
   for (const field of ['repo', 'repoId', 'categoryId', 'term'] as const) {
@@ -43,6 +47,7 @@ const commentsJsonSchema = z.object({
 });
 
 export const pagesSchema = z.object({
+  siteUrl: siteOriginSchema,
   seo: z.object({
     defaultDescription: z.string().trim().min(1),
     homeDescription: localizedText,
@@ -53,7 +58,7 @@ export const pagesSchema = z.object({
     archivesDescription: z.string().trim().min(1),
     wechatDescription: z.string().trim().min(1),
   }).strict(),
-  comments: commentsJsonSchema,
+  comments: commentsJsonSchema.prefault({}),
   blogIndex: z.object({
     heroTitle: localizedText,
     heroDescription: localizedText,
@@ -96,6 +101,7 @@ const unique = <T extends z.ZodType>(schema: z.ZodArray<T>, key: (entry: z.outpu
 const workLinks = unique(z.array(httpUrl), workId);
 
 export const homeSchema = z.object({
+  siteTitle: localizedText,
   profile: z.object({
     name: localizedText,
     location: localizedOptional.optional(),
