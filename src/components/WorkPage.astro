@@ -38,9 +38,9 @@ if (section === 'music') {
 }
 const gridId = section === 'music' ? 'music-video-grid' : `${section}-repo-grid`;
 ---
-<BaseLayout title={`${page.heroTitle.en} | ${siteName}`} description={seo[`${section}Description`]} jsonLd={jsonLd}>
+<BaseLayout title={page.heroTitle.en} description={seo[`${section}Description`]} jsonLd={jsonLd}>
   <Header active={section} />
-  <main id="main-content" class="page-shell">
+  <main id="main-content" class="page-shell" tabindex="-1">
     <PageHero title={page.heroTitle} description={page.heroDescription} />
     {cards.length > 0 && <MediaCollection id={gridId} items={cards} title={page.itemsTitle} />}
   </main>

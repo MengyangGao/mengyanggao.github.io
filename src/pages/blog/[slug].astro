@@ -4,6 +4,7 @@ import type { CollectionEntry } from 'astro:content';
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Header from '../../components/Header.astro';
+import LocalizedTextView from '../../components/LocalizedText.astro';
 import GiscusComments from '../../components/GiscusComments.astro';
 import { getSiteContent, resolveContentAssetPath } from '../../lib/site-content';
 import { estimateReadingMinutes } from '../../lib/reading-time';
@@ -19,10 +20,17 @@ export async function getStaticPaths() {
 type Props = { post: CollectionEntry<'blog'> };
 const { post } = Astro.props;
 const siteContent = getSiteContent();
-const { pages, siteName, profile } = siteContent;
+const { pages, profile } = siteContent;
 const pageText = pages.blogPost;
-const { Content, remarkPluginFrontmatter } = await render(post);
-const readMins = estimateReadingMinutes(post.body || '');
+const { Content, headings, remarkPluginFrontmatter } = await render(post);
+const readMins = String(estimateReadingMinutes(post.body || ''));
+const readTime = {
+  en: pageText.readTime.en.replace('{count}', readMins),
+  zhHans: pageText.readTime.zhHans.replace('{count}', readMins),
+  zhHant: pageText.readTime.zhHant.replace('{count}', readMins),
+};
+const outline = headings.filter(heading => heading.depth === 2);
+const outlineTitle = { en: 'On this page', zhHans: '本文目录', zhHant: '本文目錄' };
 const sourceUrl = String(post.data.url || '').trim();
 const title = postTitle(post);
 const postDescription = String(post.data.summary || '').trim() || title;
@@ -53,7 +61,7 @@ const blogPostingJsonLd = {
 ---
 
 <BaseLayout
-  title={`${title} | ${siteName}`}
+  title={title}
   description={postDescription}
   jsonLd={blogPostingJsonLd}
   image={post.data.cover_image}
@@ -67,35 +75,37 @@ const blogPostingJsonLd = {
   {remarkPluginFrontmatter.hasMath && <link slot="head" rel="stylesheet" href={katexCss} />}
   <Header active="blog" />
 
-  <main id="main-content" class="page-shell">
+  <main id="main-content" class="page-shell" tabindex="-1">
     <article class="article-panel" lang={post.data.language}>
       <header class="article-header">
         <h1 class="article-title">{title}</h1>
         <p class="article-date">
-          <span class="lang-en" lang="en">{pageText.publishedAtLabel.en}</span>
-          <span class="lang-zh-hans" lang="zh-Hans">{pageText.publishedAtLabel.zhHans}</span>
-          <span class="lang-zh-hant" lang="zh-Hant">{pageText.publishedAtLabel.zhHant}</span> {post.data.publish_date.toISOString().slice(0, 10)}
+          <LocalizedTextView text={pageText.publishedAtLabel} />
+          <time datetime={post.data.publish_date.toISOString()}>{post.data.publish_date.toISOString().slice(0, 10)}</time>
           {' · '}
-          <span class="lang-en" lang="en">{pageText.readTime.en.replace('{count}', String(readMins))}</span>
-          <span class="lang-zh-hans" lang="zh-Hans">{pageText.readTime.zhHans.replace('{count}', String(readMins))}</span>
-          <span class="lang-zh-hant" lang="zh-Hant">{pageText.readTime.zhHant.replace('{count}', String(readMins))}</span>
+          <LocalizedTextView text={readTime} />
         </p>
         {post.data.modify_date && post.data.modify_date.getTime() !== post.data.publish_date.getTime() && (
           <p class="article-date">
-            <span class="lang-en" lang="en">{pageText.modifiedAtLabel.en}</span>
-            <span class="lang-zh-hans" lang="zh-Hans">{pageText.modifiedAtLabel.zhHans}</span>
-            <span class="lang-zh-hant" lang="zh-Hant">{pageText.modifiedAtLabel.zhHant}</span> {post.data.modify_date.toISOString().slice(0, 10)}
+            <LocalizedTextView text={pageText.modifiedAtLabel} />
+            <time datetime={post.data.modify_date.toISOString()}>{post.data.modify_date.toISOString().slice(0, 10)}</time>
           </p>
         )}
         {sourceUrl && (
           <p class="article-date">
-            <span class="lang-en" lang="en">{pageText.alsoAtLabel.en}</span>
-            <span class="lang-zh-hans" lang="zh-Hans">{pageText.alsoAtLabel.zhHans}</span>
-            <span class="lang-zh-hant" lang="zh-Hant">{pageText.alsoAtLabel.zhHant}</span>{' '}
+            <LocalizedTextView text={pageText.alsoAtLabel} />{' '}
             <a href={sourceUrl} target="_blank" rel="noopener noreferrer">{sourceUrl}</a>
           </p>
         )}
       </header>
+      {outline.length >= 3 && (
+        <details class="article-outline">
+          <summary><LocalizedTextView text={outlineTitle} /></summary>
+          <ul>
+            {outline.map(heading => <li><a href={`#${heading.slug}`}>{heading.text}</a></li>)}
+          </ul>
+        </details>
+      )}
       <section class="article-prose">
         <Content />
       </section>

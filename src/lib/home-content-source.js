@@ -19,9 +19,13 @@ export function parseSiteContent(homeSource, pageSource) {
   return { home: parseHomeMarkdown(homeSource), pages: pagesSchema.parse(JSON.parse(pageSource)) };
 }
 
+export function loadPages(root) {
+  return pagesSchema.parse(JSON.parse(readFileSync(`${root}/pages/pages.json`, 'utf8')));
+}
+
 export function loadSiteContent(root) {
-  return parseSiteContent(
-    readFileSync(`${root}/home/home.md`, 'utf8'),
-    readFileSync(`${root}/pages/pages.json`, 'utf8'),
-  );
+  return {
+    home: parseHomeMarkdown(readFileSync(`${root}/home/home.md`, 'utf8')),
+    pages: loadPages(root),
+  };
 }

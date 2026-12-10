@@ -34,9 +34,6 @@ showLanguage(root.dataset.lang as Language);
 if (themeToggle) {
   const updateTheme = () => {
     themeToggle.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
-    for (const label of themeToggle.querySelectorAll<HTMLElement>('[data-theme-value]')) {
-      label.classList.toggle('active', label.dataset.themeValue === root.dataset.theme);
-    }
   };
   themeToggle.hidden = false;
   updateTheme();
@@ -59,16 +56,3 @@ const desktop = matchMedia('(width > 850px)');
 desktop.addEventListener('change', event => {
   if (event.matches && drawer?.matches(':popover-open')) drawer.hidePopover();
 });
-let lastY = window.scrollY;
-let scheduled = false;
-window.addEventListener('scroll', () => {
-  if (scheduled) return;
-  scheduled = true;
-  requestAnimationFrame(() => {
-    const y = window.scrollY;
-    if (y <= 4 || y < lastY - 2) root.classList.remove('topbar-hidden');
-    else if (y > 56 && y > lastY + 2 && !drawer?.matches(':popover-open')) root.classList.add('topbar-hidden');
-    lastY = y;
-    scheduled = false;
-  });
-}, { passive: true });

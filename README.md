@@ -23,6 +23,15 @@ The local site opens at `http://localhost:4321`. Restart the dev server after ad
 
 To use a different content checkout, export `SITE_CONTENT_DIR` in the shell before running npm commands.
 
+## Reuse this site
+
+1. Replace the site title, profile, biography, links and work lists in `content/home/home.md`.
+2. Set `siteUrl` in `content/pages/pages.json` to your site's root origin. Update the SEO descriptions and either configure the comments for your own Giscus repository or set `comments.enabled` to `false`.
+3. Replace the articles and attachments under `content/blog/` and the profile and contact images under `content/assets/`. On a fresh fork, start `src/data/link-metadata.json` with `{"github":{},"bilibili":{}}`, then refresh it as shown below.
+4. Deploy `dist/` at a domain root. For GitHub Pages, use a user site or a custom domain. Configure your domain in GitHub's Pages settings and update or remove the original `public/CNAME` to match your host.
+
+The site builds with the saved cache and does not contact the metadata providers during a build. Existing article directory names and the Giscus pathname mapping preserve the links and comments for those articles.
+
 ## Refresh external projects
 
 ```bash
@@ -38,8 +47,8 @@ npm run verify
 npm run test:browser
 ```
 
-`verify` validates content and metadata, type-checks, builds, and tests the static output. Browser checks use installed Google Chrome. Set `CHROME_PATH` for a different Chrome executable. CI also runs Lighthouse against the home pages and a representative article.
+`verify` validates content and metadata, type-checks, builds, and tests the static output. Browser checks use installed Google Chrome. Set `CHROME_PATH` for a different Chrome executable. CI also runs Lighthouse against the home pages and a published article when one is available.
 
-GitHub Pages uses **GitHub Actions** as its source. Pull requests run verification. The same workflow builds and deploys on `main`. The production address is `https://gaomengyang.com`. Use `PUBLIC_SITE_URL` in the shell, a local `.env`, or the workflow's repository variable to override canonical and discovery URLs. If forking, update the project links and Giscus IDs before deploying. The pathname mapping associates existing articles with their GitHub Discussions.
+GitHub Pages uses **GitHub Actions** as its source. Pull requests run verification. The same workflow builds and deploys on `main`. Production builds use the configured `siteUrl`. Set `PUBLIC_SITE_URL` in the shell, a local `.env`, or the GitHub repository variables to override it.
 
 See `.env.example` for optional analytics settings. Manrope is self-hosted with its [license](public/assets/fonts/manrope-OFL.txt).

@@ -10,9 +10,12 @@ const dist = path.resolve('dist');
 const { home, pages } = loadSiteContent(content);
 const read = file => readFile(path.join(dist, file), 'utf8');
 const exists = async file => access(path.join(dist, file)).then(() => true, () => false);
-const htmlText = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-const posts = await Promise.all((await readdir(path.join(content, 'blog'), { withFileTypes: true }))
-  .filter(entry => entry.isDirectory()).map(async ({ name }) => ({
+const htmlText = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll("'", '&#39;');
+const entries = await readdir(path.join(content, 'blog'), { withFileTypes: true }).catch(error => {
+  if (error.code === 'ENOENT') return [];
+  throw error;
+});
+const posts = await Promise.all(entries.filter(entry => entry.isDirectory()).map(async ({ name }) => ({
     slug: name,
     ...parseFrontmatter(await readFile(path.join(content, 'blog', name, 'index.md'), 'utf8')).frontmatter,
   })));
@@ -59,7 +62,7 @@ test('localized homepages render the selected Markdown and expose canonical alte
   for (const [file, lang, key, route] of variants) {
     const html = await read(file);
     assert.ok(html.includes(`<html lang="${lang}"`));
-    assert.ok(html.includes(`<title>${htmlText(home.profile.name[key])}</title>`));
+    assert.ok(html.includes(`<title>${htmlText(home.siteTitle[key])}</title>`));
     assert.equal((html.match(/class="about-prose"/g) || []).length, 1);
     assert.ok(html.includes(htmlText(pages.seo.homeDescription[key])));
     const canonical = new URL(/rel="canonical" href="([^"]+)"/.exec(html)[1]);

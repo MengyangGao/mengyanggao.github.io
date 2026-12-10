@@ -11,7 +11,34 @@ import { workId } from '../src/lib/work-id.js';
 import figureCaptions from '../src/lib/remark-article.mjs';
 import { prepareContent } from '../tools/prepare-content.mjs';
 
-const homeSource = await readFile('content/home/home.md', 'utf8');
+const homeSource = `---
+siteTitle: { en: Example Page, zhHans: 示例主页, zhHant: 範例主頁 }
+profile:
+  name: { en: Example, zhHans: 示例, zhHant: 範例 }
+  email: owner@example.com
+interests: { en: [], zhHans: [], zhHant: [] }
+interestsTitle: { en: Interests, zhHans: 兴趣, zhHant: 興趣 }
+selectedWorkTitle: { en: Work, zhHans: 作品, zhHant: 作品 }
+contact: {}
+footer:
+  signature: Example signature
+  copyrightYear: 2026
+  ownerUrl: https://example.com/
+  sourceCodeLabel: Source
+  sourceCodeUrl: https://example.com/source
+navigation: [blog]
+selectedWork:
+  - href: /blog/sample/
+---
+## en
+A sample introduction.
+
+## zhHans
+示例介绍。
+
+## zhHant
+範例介紹。
+`;
 const config = () => parseHomeMarkdown(homeSource);
 
 test('homepage copy is author-editable and language headings are unique', () => {
@@ -36,8 +63,7 @@ test('asset staging handles drafts, content changes and selected-post constraint
   const root = join(temp, 'content');
   const publicDir = join(temp, 'public');
   const homePath = join(root, 'home/home.md');
-  const source = homeSource.replace(/selectedWork:\n[\s\S]+?\n---\n/, 'selectedWork: []\n---\n')
-    .replace(/^  avatar: .+$/m, '  avatar: ""').replace(/^  wechatQr: .+$/m, '  wechatQr: ""');
+  const source = homeSource.replace('selectedWork:\n  - href: /blog/sample/', 'selectedWork: []');
   await Promise.all(['home', 'pages', 'blog/sample/assets'].map(dir => mkdir(join(root, dir), { recursive: true })));
   await copyFile('content/pages/pages.json', join(root, 'pages/pages.json'));
   await writeFile(homePath, source);
