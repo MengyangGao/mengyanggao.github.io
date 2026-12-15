@@ -11,7 +11,6 @@ const buttons = [...codes].map(code => {
   const wrapper = document.createElement('div');
   wrapper.className = 'code-block-shell';
   pre.before(wrapper);
-  pre.classList.add('code-copy-ready');
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'code-copy-button';

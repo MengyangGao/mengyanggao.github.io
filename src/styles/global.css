@@ -7,14 +7,14 @@
 }
 
 :root {
-  --brand-primary: #333333;
-  --brand-primary-soft: #eeeeee;
+  --brand-primary: #244a84;
+  --brand-primary-soft: #eaf0fa;
   --brand-ink: #171717;
   --brand-muted: #555555;
   --brand-line: #d4d4d4;
   --brand-bg: #ffffff;
   --brand-surface: #ffffff;
-  --focus-ring: #525252;
+  --focus-ring: #2459a6;
   --font-sans: Manrope, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
   --target-topbar: 36px;
   --space-2: 0.5rem;
@@ -28,12 +28,14 @@
   --card: var(--brand-surface);
   --accent: var(--brand-primary);
   --accent-soft: var(--brand-primary-soft);
-  --link: #262626;
+  --link: #174ea6;
   --body-bg: var(--bg);
   --topbar-bg: var(--body-bg);
   --surface-soft: #f5f5f5;
-  --code-bg: #f5f5f5;
-  --code-border: #d4d4d4;
+  --code-bg: #141414;
+  --code-border: #404040;
+  --code-text: #f0f3f6;
+  --code-control-bg: #242424;
   --inline-code-bg: #f5f5f5;
   --inline-code-border: #d4d4d4;
   --inline-code-text: #262626;
@@ -44,18 +46,16 @@
 }
 
 html[data-theme='dark'] {
-  --brand-primary: #d4d4d4;
-  --brand-primary-soft: #262626;
+  --brand-primary: #aac8fa;
+  --brand-primary-soft: #1c2b43;
   --brand-ink: #f5f5f5;
   --brand-muted: #b3b3b3;
   --brand-line: #404040;
   --brand-bg: #000000;
   --brand-surface: #141414;
-  --focus-ring: #d4d4d4;
-  --link: #e5e5e5;
+  --focus-ring: #aac8fa;
+  --link: #a5c7ff;
   --surface-soft: #141414;
-  --code-bg: #141414;
-  --code-border: #404040;
   --inline-code-bg: #171717;
   --inline-code-border: #404040;
   --inline-code-text: #e5e5e5;
@@ -617,96 +617,64 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
 }
 
 .article-prose pre,
-.about-prose pre {
+.about-prose pre,
+.code-block-shell {
   margin: 0.72rem 0;
-  border-radius: 10px;
   border: 1px solid var(--code-border);
+  border-radius: 10px;
   background: var(--code-bg);
-  padding: 0.82rem 0.9rem;
+  color: var(--code-text);
+}
+
+.article-prose pre,
+.about-prose pre {
+  padding: 0.7rem 0.85rem;
   overflow: auto;
-  box-shadow: none;
 }
 
 .code-block-shell {
-  position: relative;
-  margin: 0.72rem 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
 }
 
 .article-prose .code-block-shell pre,
 .about-prose .code-block-shell pre {
+  min-width: 0;
   margin: 0;
-}
-
-.article-prose pre.code-copy-ready,
-.about-prose pre.code-copy-ready {
-  padding-top: 2.55rem;
+  border: 0;
 }
 
 .astro-code-themes {
   background-color: var(--code-bg) !important;
 }
 
-html[data-theme='dark'] .astro-code-themes,
-html[data-theme='dark'] .astro-code-themes span {
+.astro-code-themes,
+.astro-code-themes span {
   color: var(--shiki-dark) !important;
 }
 
-
 .code-copy-button {
-  position: absolute;
-  top: 0.4rem;
-  right: 0.55rem;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  inline-size: 4.55rem;
   min-height: 28px;
-  padding: 0.32rem 0.66rem;
+  margin: 0.43rem 0.43rem 0 0;
+  padding: 0.25rem;
   border: 1px solid var(--code-border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
+  border-radius: 6px;
+  background: var(--code-control-bg);
+  color: var(--code-text);
+  font: 600 0.7rem / 1.2 var(--font-sans);
   cursor: pointer;
-  transition:
-    background 0.18s ease,
-    color 0.18s ease,
-    border-color 0.18s ease,
-    opacity 0.18s ease,
-    transform 0.18s ease;
 }
 
 .code-copy-button:hover {
-  background: var(--surface-soft);
-  color: var(--ink);
+  background: var(--code-border);
 }
 
+.code-copy-button:focus-visible,
 .code-copy-button[data-copy-state='success'] {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--code-border));
-}
-
-.code-copy-button[data-copy-state='error'] {
-  color: var(--ink);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .code-copy-button {
-    opacity: 0;
-    transform: translateY(-4px);
-    pointer-events: none;
-  }
-
-  .code-block-shell:hover .code-copy-button,
-  .code-block-shell:focus-within .code-copy-button {
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
+  outline-color: #a5c7ff;
+  border-color: #a5c7ff;
 }
 
 .article-prose pre code,
