@@ -64,12 +64,6 @@ sudo apt install nvidia-driver-620-open
 
 ### Secure Boot / MOK
 
-Ubuntu 12.04 引入 Secure Boot，18.04 LTS 已对引导程序、内核和内核模块实施签名验证。开启 Secure Boot 时，本地编译的 DKMS 驱动需要可信签名；MOK（Machine Owner Key）用于注册本机的签名公钥。
-
-```bash
-mokutil --sb-state
-```
-
 安装驱动时若提示设置 MOK 密码，重启后选择：
 
 **Enroll MOK → Continue → Yes → 输入密码 → Reboot**
@@ -338,22 +332,6 @@ sudo apt install ibus-libpinyin
 
 重新登录，Settings → Keyboard → Input Sources → Chinese (Intelligent Pinyin)。
 
-### Kimi Code
-
-```bash
-curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash
-```
-
-### Bambu Studio
-
-[官方下载](https://bambulab.com/en/download/studio) / Flatpak：
-
-```bash
-sudo apt install flatpak
-flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
-flatpak install --user flathub com.bambulab.BambuStudio
-```
-
 ## 10. SSH、Tailscale 与 RustDesk
 
 ### SSH
@@ -444,5 +422,3 @@ HandleLidSwitchDocked=ignore
 ```bash
 sudo reboot
 ```
-
-合盖行为受桌面环境影响，需实测。
