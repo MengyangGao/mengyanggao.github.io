@@ -201,7 +201,8 @@ bash fishros
 选择 ROS 安装 → 镜像源 → 对应 ROS 版本 → Desktop。
 
 ```bash
-source /opt/ros/jazzy/setup.bash  # Ubuntu 22.04 改用 /opt/ros/humble/setup.bash
+source /opt/ros/jazzy/setup.bash  
+# Ubuntu 22.04 改用 source /opt/ros/humble/setup.bash
 ros2 --help
 ```
 
@@ -209,20 +210,22 @@ ROS 的 APT Python 包默认使用系统 Python。
 
 ## 7. Git / GitHub
 
-```bash
-sudo apt install gh git-lfs
+```
+sudo apt install git gh git-lfs
+
 git lfs install
 git config --global user.name "Your Name"
-git config --global user.email "you@example.com"
+git config --global user.email "Your Email"
+
+gh auth login
 ```
 
-```bash
-gh auth login --web
+交互选项选择 `GitHub.com → SSH → 生成或选择公钥 → 浏览器认证`。
+
+最后验证：
+
 ```
-
-选择 GitHub.com → SSH → Generate SSH key，浏览器授权。
-
-```bash
+gh auth status
 ssh -T git@github.com
 ```
 
