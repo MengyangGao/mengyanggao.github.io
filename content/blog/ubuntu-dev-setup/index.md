@@ -1,229 +1,448 @@
 ---
-title_en: Ubuntu Environment Setup Guide
+title_en: Ubuntu 22.04/24.04 Development Environment Setup Guide
 title_zh: Ubuntu 22.04/24.04 开发环境配置指南
-summary: 本文面向带 NVIDIA GPU 和图形界面的 Ubuntu 桌面开发机（适用 22.04/24.04），覆盖基础开发工具、NVIDIA 驱动选择、CUDA Toolkit、Python 环境管理、PyTorch、GitHub SSH 配置、VS Code、中文输入法和 ROS 2。
+summary: Ubuntu AI 与机器人开发环境配置笔记，涵盖 NVIDIA、CUDA、Python、PyTorch、ROS 2 及远程开发。
 publish_date: 2026-02-22
-tags: [ubuntu, nvidia, cuda, pytorch, ros2, miniconda, uv, vscode, github]
+modify_date: 2026-12-15
+tags: [ubuntu, nvidia, cuda, pytorch, ros2, miniconda, uv, vscode, github, tailscale, rustdesk]
 draft: false
 ---
 
+## 1. APT 换源与基础工具
 
-## 1. 基础开发工具
+修改软件源配置文件：
 
-先更新系统并安装常用工具：
+- Ubuntu 22.04：`/etc/apt/sources.list`
+- Ubuntu 24.04：`/etc/apt/sources.list.d/ubuntu.sources`
+
+将 `http://archive.ubuntu.com/ubuntu/`（或地区镜像）替换为以下任一地址：
+
+| 镜像站 | 地址 |
+| --- | --- |
+| [清华](https://mirrors.tuna.tsinghua.edu.cn/help/ubuntu/) | `https://mirrors.tuna.tsinghua.edu.cn/ubuntu/` |
+| [中科大](https://mirrors.ustc.edu.cn/help/ubuntu.html) | `https://mirrors.ustc.edu.cn/ubuntu/` |
+| [阿里云](https://developer.aliyun.com/mirror/ubuntu/) | `https://mirrors.aliyun.com/ubuntu/` |
+
+保留 `security.ubuntu.com` 及原有发行版、组件配置。
+
 ```bash
 sudo apt update
-sudo apt upgrade -y
-
-sudo apt install -y \
-  build-essential \
-  cmake \
-  git \
-  curl \
-  wget \
-  vim \
-  htop \
-  tree \
-  unzip \
-  pkg-config \
-  ca-certificates \
-  software-properties-common \
-  apt-transport-https
 ```
 
-验证：
+升级系统（**谨慎！可能包含内核及驱动更新**）：
+
 ```bash
-gcc --version
-cmake --version
-git --version
+sudo apt upgrade
 ```
 
-## 2. 安装 NVIDIA 驱动
+基础开发工具：
 
-先查看可用驱动列表：
 ```bash
-sudo ubuntu-drivers list
+sudo apt install build-essential cmake pkg-config git curl wget vim
+mkdir -p ~/packages
 ```
 
+## 2. NVIDIA Driver
 
-* 安装推荐驱动：
-    ```bash
-    sudo ubuntu-drivers install
-    ```
-* 或者安装你选择的版本（以 570 为例）：
-    ```bash
-    sudo apt install -y nvidia-driver-570
-    ```
+查看推荐驱动：
 
-重启：
+```bash
+ubuntu-drivers devices
+```
+
+自动安装：
+
+```bash
+sudo ubuntu-drivers install
+```
+
+RTX 50 系列使用 open 内核模块。手动安装时先用 `ubuntu-drivers list` 核对推荐分支和可用包，以下以 620 为例：
+
+```bash
+sudo apt install nvidia-driver-620-open
+```
+
+### Secure Boot / MOK
+
+Ubuntu 12.04 引入 Secure Boot，18.04 LTS 已对引导程序、内核和内核模块实施签名验证。开启 Secure Boot 时，本地编译的 DKMS 驱动需要可信签名；MOK（Machine Owner Key）用于注册本机的签名公钥。
+
+```bash
+mokutil --sb-state
+```
+
+安装驱动时若提示设置 MOK 密码，重启后选择：
+
+**Enroll MOK → Continue → Yes → 输入密码 → Reboot**
+
 ```bash
 sudo reboot
 ```
 
-重启后验证：
+验证：
+
 ```bash
 nvidia-smi
 ```
-如果 `nvidia-smi` 正常输出 GPU 信息，驱动层已经完成。
 
-## 3. 安装 CUDA Toolkit
+参考：[NVIDIA 驱动](https://documentation.ubuntu.com/server/how-to/graphics/install-nvidia-drivers/) · [Secure Boot](https://documentation.ubuntu.com/security/security-features/platform-protections/secure-boot/)
 
-NVIDIA 官方文档区分了 `cuda-X-Y` 和 `cuda-toolkit-X-Y`。为了避免脚本覆盖我们手动选择的驱动，建议只安装 `toolkit`。
+## 3. CUDA Toolkit
 
-**注意：** 请根据你的 Ubuntu 版本修改下方的 `repos` 路径（如 `ubuntu2204` 或 `ubuntu2404`）。
+添加 NVIDIA 官方源（22.04 将 `ubuntu2404` 改为 `ubuntu2204`）：
 
-添加 NVIDIA 官方 APT 源（以 24.04 为例）：
 ```bash
-cd ~
+cd ~/packages
 wget https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
 sudo dpkg -i cuda-keyring_1.1-1_all.deb
 sudo apt update
 ```
 
-安装 CUDA Toolkit（以 CUDA 12.6 Toolkit 为例）：
+安装 CUDA 13.2：
+
 ```bash
-sudo apt install -y cuda-toolkit-12-6
+sudo apt install cuda-toolkit-13-2
 ```
 
-验证：
+在 `~/.bashrc` 中添加：
+
 ```bash
-nvcc -V
+export PATH=/usr/local/cuda-13.2/bin:$PATH
 ```
 
-## 4. 配置 CUDA 环境变量
-
-将以下内容加入 `~/.bashrc`：
 ```bash
-echo 'export PATH=/usr/local/cuda/bin:$PATH' >> ~/.bashrc
-echo 'export LD_LIBRARY_PATH=/usr/local/cuda/lib64:$LD_LIBRARY_PATH' >> ~/.bashrc
 source ~/.bashrc
-```
-
-验证：
-```bash
-which nvcc
 nvcc -V
 ```
 
-## 5. Python 环境与包管理
+参考：[CUDA Installation Guide](https://docs.nvidia.com/cuda/cuda-installation-guide-linux/)
 
-在安装 PyTorch 之前，先建立隔离的 Python 环境。
+## 4. Miniconda、pip 与 uv
 
-### 5.1 方案 A：Miniconda
+### Miniconda
 
-下载安装：
 ```bash
-cd ~
-wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
+cd ~/packages
+wget https://mirrors.tuna.tsinghua.edu.cn/anaconda/miniconda/Miniconda3-latest-Linux-x86_64.sh
 bash Miniconda3-latest-Linux-x86_64.sh
 ```
 
-初始化并创建环境：
+安装时选择初始化 Bash，随后重新打开终端。为下文的 Python 工具与 PyTorch 创建并激活独立环境：
+
 ```bash
-source ~/.bashrc
+conda create -n dev python=3.12 pip
+conda activate dev
 ```
 
-### 5.2 方案 B：uv
+Conda 换源，编辑 `~/.condarc`：
 
-`uv` 是目前最快的 Python 包管理器，可与 Conda 配合使用。
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-source $HOME/.cargo/env
+```yaml
+channels:
+  - defaults
+default_channels:
+  - https://mirrors.tuna.tsinghua.edu.cn/anaconda/pkgs/main
+  - https://mirrors.tuna.tsinghua.edu.cn/anaconda/pkgs/r
+custom_channels:
+  conda-forge: https://mirrors.tuna.tsinghua.edu.cn/anaconda/cloud
+show_channel_urls: true
 ```
 
-## 6. 安装 PyTorch 并验证 GPU
+### pip / uv
 
-在激活的 Python 环境中，根据 [PyTorch 官网](https://pytorch.org/get-started/locally/) 生成对应的安装命令。
-
-**注意：** 确保 `--index-url` 中的 CUDA 版本（如 `cu124` 或 `cu126`）与你安装的 Toolkit 匹配。
-
-
-安装完成后验证：
 ```bash
-python - <<'PY'
-import torch
-print("torch version:", torch.__version__)
-print("torch cuda available:", torch.cuda.is_available())
-print("torch cuda version:", torch.version.cuda)
-if torch.cuda.is_available():
-    print("gpu name:", torch.cuda.get_device_name(0))
-PY
+pip config --user set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple
+pip install -U uv
 ```
 
-## 7. GitHub SSH 配置
+在 `~/.bashrc` 中添加：
 
-生成新密钥：
 ```bash
-ssh-keygen -t ed25519 -C "your_email@example.com"
+export UV_DEFAULT_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
-启动代理并添加密钥：
+## 5. PyTorch
+
 ```bash
-eval "$(ssh-agent -s)"
-ssh-add ~/.ssh/id_ed25519
+pip install torch torchvision
 ```
 
-复制公钥内容：
+指定 CUDA 构建版本（以 cu132 为例，其他版本见 [PyTorch](https://pytorch.org/get-started/locally/)）：
+
 ```bash
-cat ~/.ssh/id_ed25519.pub
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu132
 ```
-将输出的内容添加到 GitHub [SSH and GPG keys](https://github.com/settings/keys) 设置中。
 
-参考：[Generating a new SSH key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)
+PyTorch 会安装它声明的 NCCL 版本。若下载慢，可从 PyPI 镜像预装所选 PyTorch 构建要求的同一版本，例如依赖明确要求 `2.30.7` 时：
 
-基础设置
 ```bash
+pip install nvidia-nccl-cu13==2.30.7
+```
+
+GPU 测试：
+
+```bash
+python -c "import torch; print(torch.__version__, torch.cuda.is_available()); print(torch.rand(3, 3, device='cuda'))"
+```
+
+常用 Python 库：
+
+```bash
+pip install numpy scipy pandas matplotlib opencv-python pillow \
+  scikit-learn transformers accelerate huggingface-hub safetensors \
+  mujoco gymnasium
+```
+
+## 6. ROS 2
+
+Ubuntu 22.04 对应 [Humble](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html)，24.04 对应 [Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html)。
+
+[FishROS](https://fishros.github.io/install/#/) 一键安装：
+
+```bash
+conda deactivate
+cd ~/packages
+wget https://fishros.com/install -O fishros
+bash fishros
+```
+
+选择 ROS 安装 → 镜像源 → 对应 ROS 版本 → Desktop。
+
+```bash
+source /opt/ros/jazzy/setup.bash  # Ubuntu 22.04 改用 /opt/ros/humble/setup.bash
+ros2 --help
+```
+
+ROS 的 APT Python 包默认使用系统 Python。
+
+## 7. Git / GitHub
+
+```bash
+sudo apt install gh git-lfs
+git lfs install
 git config --global user.name "Your Name"
 git config --global user.email "you@example.com"
 ```
-## 9. VS Code
 
-### 9.1 Markdown 预览
-- 当前窗口预览：`Ctrl+Shift+V`
-- 侧边预览：`Ctrl+K V`
+```bash
+gh auth login --web
+```
 
-### 9.2 单回车在预览里直接换行
-编辑 `~/.config/Code/User/settings.json`：
+选择 GitHub.com → SSH → Generate SSH key，浏览器授权。
+
+```bash
+ssh -T git@github.com
+```
+
+## 8. Bash：ble.sh + Starship
+
+### ble.sh
+
+```bash
+cd ~/packages
+git clone --recursive https://github.com/akinomyoga/ble.sh.git
+cd ble.sh
+make install
+```
+
+### Starship
+
+```bash
+mkdir -p ~/.local/bin ~/.config
+curl -fsSL https://starship.rs/install.sh | sh -s -- -y -b "$HOME/.local/bin"
+```
+
+`~/.bashrc` 中，在交互式检查之后、Conda 初始化之前添加：
+
+```bash
+source -- "$HOME/.local/share/blesh/ble.sh" --attach=none
+```
+
+在文件末尾添加：
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+eval "$(starship init bash)"
+[[ ! ${BLE_VERSION-} ]] || ble-attach
+```
+
+```bash
+conda config --set changeps1 false
+```
+
+`~/.config/starship.toml`：
+
+```toml
+add_newline = false
+format = "$conda$username$hostname$directory$git_branch$git_commit$git_status$character"
+
+[conda]
+ignore_base = false
+format = '[\($environment\)](bold green) '
+
+[username]
+show_always = true
+format = '[$user](bold green)'
+
+[hostname]
+ssh_only = false
+format = '[@$hostname](bold green) '
+
+[git_branch]
+format = '[$branch](bold purple) '
+
+[git_commit]
+only_detached = false
+format = '[$hash](bold yellow) '
+```
+
+多行粘贴使用 Enter 执行，隐藏 MULTILINE 提示。`~/.blerc`：
+
+```bash
+function blerc/emacs-load-hook {
+    ble-bind -f RET 'accept-line syntax'
+    ble-bind -f C-m 'accept-line syntax'
+    bleopt keymap_emacs_mode_string_multiline=
+    return 0
+}
+blehook/eval-after-load keymap_emacs blerc/emacs-load-hook
+```
+
+```bash
+exec bash
+```
+
+## 9. 软件
+
+### VS Code
+
+```bash
+cd ~/packages
+wget -O vscode.deb https://update.code.visualstudio.com/latest/linux-deb-x64/stable
+sudo apt install ./vscode.deb
+```
+
+Markdown 预览：`Ctrl+Shift+V`；侧边预览：`Ctrl+K V`。
+
+单回车换行，`~/.config/Code/User/settings.json`：
+
 ```json
 {
   "markdown.preview.breaks": true
 }
 ```
 
-## 10. 中文输入法
+### 中文输入法
 
-1. Setting -> "Region and Language" -> "Manage installed languages" -> 
-选择你需要的语言
-
-2. 重启电脑
-3. Settings -> Keyboard -> Input Sources -> + Add Input Source... -> Chinese -> Chinese (Intelligent Pinyin)
-
-参考：https://www.reddit.com/r/Ubuntu/comments/1pdrji1/how_to_set_up_chinese_pinyin_input_method_ubuntu/
-
-
-## 11. 通过 FishROS 安装 ROS 2
-
-ROS 2 Humble 支持 22.04，ROS 2 Jazzy 支持 24.04。
-
-安装时请参考 [FishROS 一键安装脚本](https://fishros.github.io/install/#/) 运行最新指令。
-
-验证：
 ```bash
-ros2 --help
+sudo apt install ibus-libpinyin
 ```
 
+重新登录，Settings → Keyboard → Input Sources → Chinese (Intelligent Pinyin)。
 
-## 参考链接
+### Kimi Code
 
-- Ubuntu NVIDIA 驱动安装：https://documentation.ubuntu.com/server/how-to/graphics/install-nvidia-drivers/
-- NVIDIA CUDA Installation Guide for Linux：https://docs.nvidia.com/cuda/cuda-installation-guide-linux/
-- CUDA 12.6 安装文档：https://docs.nvidia.com/cuda/archive/12.6.0/cuda-installation-guide-linux/index.html
-- PyTorch 安装页面：https://pytorch.org/get-started/locally/
-- PyTorch 历史版本页面：https://pytorch.org/get-started/previous-versions/
-- Conda 安装文档：https://docs.conda.io/projects/conda/en/latest/user-guide/install/index.html
-- Miniconda 页面：https://docs.conda.io/en/latest/miniconda.html
-- uv 安装文档：https://docs.astral.sh/uv/getting-started/installation/
-- VS Code Markdown 文档：https://code.visualstudio.com/docs/languages/markdown
-- ROS 2 Humble 安装文档：https://docs.ros.org/en/humble/Installation.html
-- ROS 2 Humble Ubuntu 安装文档：https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debs.html
-- FishROS 文档：https://fishros.github.io/install/#/
+```bash
+curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash
+```
+
+### Bambu Studio
+
+[官方下载](https://bambulab.com/en/download/studio) / Flatpak：
+
+```bash
+sudo apt install flatpak
+flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+flatpak install --user flathub com.bambulab.BambuStudio
+```
+
+## 10. SSH、Tailscale 与 RustDesk
+
+### SSH
+
+Ubuntu：
+
+```bash
+sudo apt install openssh-server
+sudo systemctl enable --now ssh
+```
+
+客户端（替换用户名与主机名）：
+
+```bash
+ssh-keygen -t ed25519
+ssh-copy-id user@hostname
+```
+
+### Tailscale
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up
+```
+
+浏览器完成授权：
+
+```bash
+tailscale status
+tailscale ip -4
+```
+
+客户端 `~/.ssh/config`：
+
+```ssh-config
+Host devhost
+    HostName TAILSCALE_HOSTNAME_OR_IP
+    User youruser
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
+```
+
+```bash
+ssh devhost
+```
+
+### RustDesk
+
+从 [GitHub Releases](https://github.com/rustdesk/rustdesk/releases/latest) 下载 x86_64 `.deb`，以下以 `rustdesk.deb` 为文件名：
+
+```bash
+sudo apt install ./rustdesk.deb
+sudo systemctl enable --now rustdesk
+```
+
+Settings → Security → Enable direct IP access，设置永久密码，默认端口 `21118`。
+
+使用 UFW 时，放行 Tailscale 接口：
+
+```bash
+sudo ufw allow in on tailscale0 to any port 22 proto tcp
+sudo ufw allow in on tailscale0 to any port 21118 proto tcp
+```
+
+Mac：
+
+```bash
+brew install --cask rustdesk
+```
+
+在 RustDesk 中输入目标设备的 Tailscale IP 即可直连。
+
+## 11. 电源管理
+
+插电时关闭自动休眠：Settings → Power → Automatic Suspend，关闭 Plugged In，保留所需的 On Battery Power 设置。
+
+插电合盖不休眠：创建 `/etc/systemd/logind.conf.d/99-lid.conf`（需 root 权限）。
+
+```ini
+[Login]
+HandleLidSwitch=suspend
+HandleLidSwitchExternalPower=ignore
+HandleLidSwitchDocked=ignore
+```
+
+```bash
+sudo reboot
+```
+
+合盖行为受桌面环境影响，需实测。
