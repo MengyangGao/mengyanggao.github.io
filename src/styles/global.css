@@ -7,14 +7,14 @@
 }
 
 :root {
-  --brand-primary: #236359;
-  --brand-primary-soft: #e8efea;
-  --brand-ink: #202824;
-  --brand-muted: #54605a;
-  --brand-line: #dcded6;
-  --brand-bg: #faf9f6;
+  --brand-primary: #333333;
+  --brand-primary-soft: #eeeeee;
+  --brand-ink: #171717;
+  --brand-muted: #555555;
+  --brand-line: #d4d4d4;
+  --brand-bg: #ffffff;
   --brand-surface: #ffffff;
-  --focus-ring: #28695d;
+  --focus-ring: #525252;
   --font-sans: Manrope, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
   --target-topbar: 36px;
   --space-2: 0.5rem;
@@ -28,37 +28,37 @@
   --card: var(--brand-surface);
   --accent: var(--brand-primary);
   --accent-soft: var(--brand-primary-soft);
-  --link: #1b6456;
+  --link: #262626;
   --body-bg: var(--bg);
   --topbar-bg: var(--body-bg);
-  --surface-soft: #efeee8;
-  --code-bg: #f7f8fa;
-  --code-border: #dfe5eb;
-  --inline-code-bg: #f1f4f7;
-  --inline-code-border: #dbe1e8;
-  --inline-code-text: #2f3945;
-  --content-width: 1040px;
-  --reading-width: 760px;
+  --surface-soft: #f5f5f5;
+  --code-bg: #f5f5f5;
+  --code-border: #d4d4d4;
+  --inline-code-bg: #f5f5f5;
+  --inline-code-border: #d4d4d4;
+  --inline-code-text: #262626;
+  --content-width: 1160px;
+  --reading-width: 820px;
   --gutter: clamp(1rem, 4vw, 2rem);
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 }
 
 html[data-theme='dark'] {
-  --brand-primary: #9ccfbc;
-  --brand-primary-soft: #243733;
-  --brand-ink: #e5ebe5;
-  --brand-muted: #aebdb4;
-  --brand-line: #353e39;
-  --brand-bg: #161c1a;
-  --brand-surface: #1d2522;
-  --focus-ring: #9ccfbc;
-  --link: #9bd7c1;
-  --surface-soft: #1d2522;
-  --code-bg: #0f1520;
-  --code-border: #263244;
-  --inline-code-bg: #1a2230;
-  --inline-code-border: #2b3749;
-  --inline-code-text: #d9e3ef;
+  --brand-primary: #d4d4d4;
+  --brand-primary-soft: #262626;
+  --brand-ink: #f5f5f5;
+  --brand-muted: #b3b3b3;
+  --brand-line: #404040;
+  --brand-bg: #000000;
+  --brand-surface: #141414;
+  --focus-ring: #d4d4d4;
+  --link: #e5e5e5;
+  --surface-soft: #141414;
+  --code-bg: #141414;
+  --code-border: #404040;
+  --inline-code-bg: #171717;
+  --inline-code-border: #404040;
+  --inline-code-text: #e5e5e5;
   color-scheme: dark;
 }
 
@@ -96,7 +96,7 @@ img {
   top: -120px;
   z-index: 200;
   background: var(--ink);
-  color: #ffffff;
+  color: var(--bg);
   padding: var(--space-2) var(--space-3);
   border-radius: 12px;
   text-decoration: none;
@@ -150,20 +150,20 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
   max-width: var(--content-width);
   min-height: 55vh;
   margin: 0 auto;
-  padding: clamp(1.8rem, 5vw, 4rem) var(--gutter);
+  padding: clamp(1.1rem, 3vw, 2.2rem) var(--gutter);
 }
 
 :where(h1, h2, h3, [id]) { scroll-margin-top: 5rem; }
 
 .hero {
-  padding-bottom: 1.35rem;
+  padding-bottom: 0.95rem;
   border-bottom: 1px solid var(--line);
 }
 
 .hero h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  font-size: clamp(1.7rem, 3.2vw, 2.4rem);
   font-weight: 600;
   line-height: 1.08;
   letter-spacing: -0.04em;
@@ -206,14 +206,14 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
 .plain-media-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  padding: clamp(1rem, 2.2vw, 1.5rem) 0;
+  padding: clamp(0.78rem, 1.65vw, 1.15rem) 0;
   border-bottom: 1px solid var(--line);
 }
 
 .plain-media-item.has-image {
   grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
   align-items: start;
-  gap: clamp(1rem, 3vw, 2rem);
+  gap: clamp(0.85rem, 2.15vw, 1.55rem);
 }
 
 .plain-media-thumb {
@@ -229,7 +229,7 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
 .plain-media-title {
   margin: 0;
   color: var(--ink);
-  font-size: clamp(1.04rem, 2vw, 1.3rem);
+  font-size: clamp(1rem, 1.7vw, 1.18rem);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -357,21 +357,21 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
 .profile-grid {
   display: grid;
   grid-template-areas: 'identity' 'bio';
-  gap: 1.45rem 0;
+  gap: 1.05rem 0;
   min-width: 0;
 }
 
 .profile-grid:has(.avatar) {
   grid-template-areas: 'identity portrait' 'bio portrait';
   grid-template-columns: minmax(0, 1fr) minmax(150px, 224px);
-  gap: 1.45rem clamp(1.75rem, 6vw, 5rem);
+  gap: 1.05rem clamp(1.5rem, 4vw, 3rem);
 }
 
 .profile-identity { grid-area: identity; min-width: 0; }
 
 .profile-identity h1 {
   margin: 0 0 0.38rem;
-  font: 600 clamp(2.6rem, 6vw, 5rem) / 1.02 var(--font-display);
+  font: 600 clamp(2.1rem, 4.5vw, 3rem) / 1.02 var(--font-display);
   letter-spacing: -0.055em;
   overflow-wrap: anywhere;
 }
@@ -392,7 +392,7 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
 
 .profile-contact a {
   color: inherit;
-  text-decoration-color: var(--line);
+  text-decoration-color: currentColor;
   text-underline-offset: 0.17em;
 }
 
@@ -428,20 +428,22 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
 
 .profile-bio {
   grid-area: bio;
-  max-width: 67ch;
+  max-width: 73ch;
   min-width: 0;
-  line-height: 1.73;
+  line-height: 1.68;
 }
+
+.profile-bio p { margin-block: 0.72em; }
 
 .profile-bio p:last-child { margin-bottom: 0; }
 
-.selected-work { margin-top: clamp(2.25rem, 6vw, 4.25rem); }
+.selected-work { margin-top: clamp(1.5rem, 4vw, 2.65rem); }
 
 .selected-work > h2 {
   margin: 0;
   padding-bottom: 0.7rem;
   border-bottom: 1px solid var(--line);
-  font-size: clamp(1.3rem, 2.6vw, 1.75rem);
+  font-size: clamp(1.2rem, 2.3vw, 1.55rem);
   letter-spacing: -0.025em;
 }
 
@@ -476,13 +478,13 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
 
 .article-header {
   border-bottom: 1px solid var(--line);
-  padding-bottom: 1.3rem;
-  margin-bottom: 1.45rem;
+  padding-bottom: 0.9rem;
+  margin-bottom: 1rem;
 }
 
 .article-title {
   margin: 0;
-  font-size: clamp(1.85rem, 4vw, 3rem);
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
   line-height: 1.22;
   letter-spacing: -0.025em;
   overflow-wrap: anywhere;
@@ -501,8 +503,8 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
 
 .article-prose {
   color: var(--ink);
-  font-size: clamp(1rem, 1.25vw, 1.09rem);
-  line-height: 1.82;
+  font-size: clamp(0.95rem, 1.12vw, 1rem);
+  line-height: 1.7;
   overflow-wrap: anywhere;
 }
 
@@ -549,13 +551,16 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
 .article-prose h2,
 .article-prose h3 {
   line-height: 1.3;
-  margin: 1.85em 0 0.55em;
+  margin: 1.45em 0 0.48em;
 }
+
+.article-prose h2 { font-size: 1.38em; }
+.article-prose h3 { font-size: 1.17em; }
 
 .article-prose p,
 .article-prose ul,
 .article-prose ol {
-  margin: 0.88em 0;
+  margin: 0.72em 0;
 }
 
 .article-prose li {
@@ -588,7 +593,7 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
 
 .article-prose a {
   color: var(--link);
-  text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
+  text-decoration-color: currentColor;
   text-underline-offset: 2px;
   overflow-wrap: anywhere;
   word-break: break-word;
@@ -632,20 +637,31 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
   margin: 0;
 }
 
-.code-copy-ready {
-  padding-top: 2.9rem;
+.article-prose pre.code-copy-ready,
+.about-prose pre.code-copy-ready {
+  padding-top: 2.55rem;
 }
+
+.astro-code-themes {
+  background-color: var(--code-bg) !important;
+}
+
+html[data-theme='dark'] .astro-code-themes,
+html[data-theme='dark'] .astro-code-themes span {
+  color: var(--shiki-dark) !important;
+}
+
 
 .code-copy-button {
   position: absolute;
-  top: 0.68rem;
-  right: 0.7rem;
+  top: 0.4rem;
+  right: 0.55rem;
   z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 32px;
-  padding: 0.4rem 0.78rem;
+  min-height: 28px;
+  padding: 0.32rem 0.66rem;
   border: 1px solid var(--code-border);
   border-radius: 999px;
   background: transparent;
@@ -894,18 +910,18 @@ footer.site-foot {
   .profile-grid:has(.avatar) {
     grid-template-areas: 'identity portrait' 'bio bio';
     grid-template-columns: minmax(0, 1fr) clamp(72px, 23vw, 114px);
-    gap: 1.25rem 0.75rem;
+    gap: 0.95rem 0.75rem;
   }
 
-  .profile-identity h1 { font-size: clamp(1.95rem, 7vw, 3rem); }
+  .profile-identity h1 { font-size: clamp(1.7rem, 6.4vw, 2.3rem); }
   .profile-contact { display: grid; gap: 0.12rem; }
   .profile-contact a { justify-self: start; }
   .profile-links { gap: 0 0.65rem; }
   .plain-media-item.has-image { grid-template-columns: 1fr; gap: 0.8rem; }
   .plain-media-thumb { max-width: min(100%, 360px); }
 
-  .article-prose pre code,
-  .about-prose pre code {
+  .article-prose pre,
+  .about-prose pre {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }

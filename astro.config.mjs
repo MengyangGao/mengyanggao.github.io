@@ -21,6 +21,7 @@ export default defineConfig({
   trailingSlash: 'ignore',
   integrations: [sitemap({ filter: url => !new URL(url).pathname.endsWith('/404/') })],
   markdown: {
+    shikiConfig: { themes: { light: 'github-light', dark: 'github-dark' } },
     processor: unified({
       remarkPlugins: [remarkMath, remarkArticle],
       rehypePlugins: [rehypeKatex]
