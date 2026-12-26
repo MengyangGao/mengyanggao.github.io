@@ -3,7 +3,7 @@ title_en: Ubuntu 22.04/24.04 Development Environment Setup Guide
 title_zh: Ubuntu 22.04/24.04 开发环境配置指南
 summary: Ubuntu AI 与机器人开发环境配置笔记，涵盖 NVIDIA、CUDA、Python、PyTorch、ROS 2 及远程开发。
 publish_date: 2026-02-22
-modify_date: 2026-12-16
+modify_date: 2026-12-26
 tags: [ubuntu, nvidia, cuda, pytorch, ros2, miniconda, uv, vscode, github, tailscale, rustdesk]
 draft: false
 ---
@@ -82,39 +82,28 @@ nvidia-smi
 
 ### Hybrid Graphics / PRIME
 
-混合显卡笔记本可使用核显渲染桌面，NVIDIA 独显用于 CUDA 和按需图形渲染。Ubuntu Desktop 可通过 PRIME 配置（已是 `on-demand` 时无需重复切换）：
+我的天选 Air（FA401KM）内屏接在 Radeon 860M 上。我平时用这块核显跑桌面，RTX 5060 留给 CUDA。
 
 ```bash
 sudo apt install nvidia-prime mesa-utils
 prime-select query
-# 需要切换时执行以下两行
+```
+
+已经是 `on-demand` 就跳过下面两行。
+
+```bash
 sudo prime-select on-demand
 sudo reboot
 ```
 
-在本地图形终端验证：
+排查[桌面卡死](#desktop-freeze)时，我发现 `prime-select query` 明明显示 `on-demand`，直接跑 `glxinfo` 看到的却是 RTX 5060。
 
 ```bash
-echo $XDG_SESSION_TYPE
-glxinfo -B
-nvidia-smi
-# X11：查看 RandR providers
-xrandr --listproviders
-# X11：验证 NVIDIA GLX offload
-__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia glxinfo -B
+echo "$XDG_SESSION_TYPE"  # x11
+glxinfo -B | grep 'OpenGL renderer'
 ```
 
-默认 `OpenGL renderer string` 应为预期的核显，`Accelerated: yes`；offload 测试应显示 NVIDIA。`nvidia-smi` 正常、`prime-select` 返回 `on-demand` 均不能单独证明桌面实际由核显渲染。Wayland 下的 GLX 查询只反映 Xwayland 客户端，不能直接判定合成器使用的 GPU。
-
-若 X11 下内屏连接 AMD、默认桌面却由 NVIDIA 渲染，先检查现有配置：
-
-```bash
-grep -RiEn 'PrimaryGPU|BusID|ServerLayout' \
-  /etc/X11/xorg.conf /etc/X11/xorg.conf.d/ \
-  /usr/share/X11/xorg.conf.d/ 2>/dev/null
-```
-
-无冲突时，可新增 `/etc/X11/xorg.conf.d/99-amdgpu-primary.conf`：
+我在 X11 下新建了 `/etc/X11/xorg.conf.d/99-amdgpu-primary.conf`，把 AMD 核显设为 Xorg 的主显卡。
 
 ```ini
 Section "OutputClass"
@@ -124,9 +113,14 @@ Section "OutputClass"
 EndSection
 ```
 
-重启后验证默认 renderer、offload 和 CUDA。若黑屏，通过 `Ctrl+Alt+F3` 登录 TTY，删除该文件并重启。正常运行的设备无需添加；该配置不适用于 Wayland。
+重启后，`glxinfo` 显示 Radeon 860M，PyTorch 依然用 RTX 5060。想让某个 OpenGL 程序也用独显，在命令前加上这两个环境变量。
 
-ASUS FA401KM 故障记录：[Linux Hybrid Graphics Debugging](/blog/linux-hybrid-graphics-debugging/)。
+```bash
+__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia \
+  glxinfo -B | grep 'OpenGL renderer'
+```
+
+如果改完进不了桌面，按 `Ctrl+Alt+F3` 登录 TTY，删掉刚加的配置文件再重启。
 
 参考：[NVIDIA PRIME Render Offload](https://download.nvidia.com/XFree86/Linux-x86_64/620.73.04/README/primerenderoffload.html) · [Xorg Configuration](https://manpages.ubuntu.com/manpages/noble/man5/xorg.conf.5.html)
 
@@ -480,34 +474,31 @@ sudo reboot
 
 ### Power Profiles
 
-Ubuntu Desktop（使用 power-profiles-daemon 时）：
-
 ```bash
-powerprofilesctl list
-powerprofilesctl get
-cat /sys/firmware/acpi/platform_profile
+powerprofilesctl list  # 可选模式
+powerprofilesctl get   # 当前模式
+cat /sys/firmware/acpi/platform_profile  # 固件电源模式
 ```
-
-最后一个接口取决于设备及内核支持。电源模式可能同时涉及 CPU EPP 与固件平台策略。
 
 ## 12. Troubleshooting
 
 ### Desktop Freeze
 
-桌面无响应时，尝试 SSH 或 `Ctrl+Alt+F3` 进入 TTY 登录，优先保存日志：
+我遇到过两次桌面卡死，鼠标还能动，点什么都没反应。按 `Ctrl+Alt+F3` 切到 TTY，登录后还能正常敲命令。也可以从另一台电脑 SSH 进来。
 
 ```bash
 sudo journalctl -k -b --no-pager > ~/kernel.log
 sudo journalctl -k -b -n 100 --no-pager
-# 上一次启动（需要保留了 journal）
-sudo journalctl -k -b -1 --no-pager
+sudo journalctl -k -b -1 --no-pager  # 已经重启过就看上一次的日志
 ```
 
-GNOME/GDM 无法恢复时，可重启显示管理器（结束图形会话，未保存的数据可能丢失）：
+当时我重启了 GDM，重新登录后桌面就恢复了。重启 GDM 会结束图形会话，没保存的内容会丢。
 
 ```bash
 sudo systemctl restart gdm3
 ```
+
+第二次卡死时，内核日志显示 `commit_work` 在 `drm_atomic_helper_wait_for_fences()` 里等了四分多钟。顺着这条线索，我查了下 [Xorg 到底在用哪张显卡](#hybrid-graphics--prime)。
 
 ### SSH / Tailscale
 
