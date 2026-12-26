@@ -164,7 +164,7 @@ Robotics Harness：状态、记忆、工具、校验、执行反馈
            传感器反馈与独立安全约束
 ```
 
-Harness 是连接模型、工具与执行环境的系统设计。通用大模型处理复杂任务，局部感知、动作生成和技能交给小模型、VLA 或几何规划器，WAM 与仿真辅助预测和验证，底层控制器负责高频反馈控制。典型情况下，高层规划按事件触发或秒级运行，局部策略以数十 Hz 运行，底层伺服可达到数百 Hz 至 kHz 量级。各层频率是示意，实时控制仍需满足延迟、抖动和安全约束。
+Harness 是连接模型、工具与执行环境的系统设计。通用大模型处理复杂任务，局部感知、动作生成和技能交给小模型、VLA 或几何规划器，WAM 与仿真辅助预测和验证，底层控制器负责高频反馈控制。典型情况下，高层规划按事件触发或秒级运行，局部策略以数十 Hz 运行，底层伺服可达到数百 Hz 至 kHz 量级。做实时控制还得考虑延迟、抖动和安全约束。
 
 相关工作：
 
@@ -182,8 +182,6 @@ ICL、Memory、Test-Time Adaptation、RSI 也是值得关注的方向。利用�
 
 ### 前沿研究动态（2026 年 11 月）
 
-机器人基础模型与通用模型更新很快。这里记录有代表性的阶段性工作，后续进展可以直接看各团队的 Research / Blog、代码仓库和 Releases。
-
 **Robot Foundation Model**
 
 - Physical Intelligence：[π0](https://www.pi.website/blog/pi0) → [π0.5](https://www.pi.website/blog/pi05) → [π*0.6 / RECAP](https://www.pi.website/blog/pistar06) → [π0.7](https://www.pi.website/blog/pi07)；[openpi](https://github.com/Physical-Intelligence/openpi)、[MEM](https://www.pi.website/research/memory)、[RL Token](https://www.pi.website/research/rlt)。
@@ -197,7 +195,7 @@ ICL、Memory、Test-Time Adaptation、RSI 也是值得关注的方向。利用�
 - [Kimi K3.1 Pro](https://www.kimi.com/en/blog/kimi-k3-1-pro)：3D 创建、空间理解与 Agent。
 - [Gemini 4 Argon for Robotics](https://deepmind.google/blog/gemini-4-argon-for-robotics/) / [Gemini Robotics 2.5](https://deepmind.google/blog/gemini-robotics-2-5-accelerates-real-world-physical-intelligence/)：物理理解、代码生成、机器人操作。
 
-评测可以参考 [Playground Robot Intelligence Index](https://www.withplayground.ai/research/robot-intelligence-index)。比较模型时要结合任务、硬件、Harness、推理预算及仿真或真机环境，具体排名以评测页面为准。
+评测可以参考 [Playground Robot Intelligence Index](https://www.withplayground.ai/research/robot-intelligence-index)。比较模型时要结合任务、硬件、Harness、推理预算及仿真或真机环境。
 
 ## 机器人竞赛 / 科研 / 实习
 
@@ -259,11 +257,11 @@ ICL、RSI、仿真与真机数据结合等也是值得继续探索的思路。�
 
 ### 实习 Internship
 
-如果目标是去工业界做研发，我更推荐优先考虑高质量的实习。企业最终有实际需求：机器人要能用、系统要能部署、算法要有性能、产品要能交付。对于偏研究的团队和 Research Scientist 岗位，论文和科研能力仍然很重要。
+如果以后想去工业界做研发，我更推荐找一份好的实习。对于偏研究的团队和 Research Scientist 岗位，论文和科研能力仍然很重要。
 
 - 本科生可以尽早尝试投递相关岗位，会机械、嵌入式、C++、ROS、视觉、控制中的某一块就可以开始。
 - 硕士阶段可以结合自己的方向找算法、运控、机器人软件、AI Infra、嵌入式或系统集成等研发实习，也可以考虑研究型实习。
-- 找实习时，建议直接看资源索引中这些公司的官网 Careers、实验室主页、GitHub、招聘平台（[BOSS 直聘](https://www.zhipin.com/)、[LinkedIn Jobs](https://www.linkedin.com/jobs/) 等），了解岗位实际需要什么。海外也有专门的研究实习，例如 [NVIDIA Robotics Research](https://research.nvidia.com/labs/srl/)；具体资格看招聘 JD。
+- 找实习时，建议直接看资源索引中这些公司的官网 Careers、实验室主页、GitHub、招聘平台（[BOSS 直聘](https://www.zhipin.com/)、[LinkedIn Jobs](https://www.linkedin.com/jobs/) 等），了解岗位实际需要什么。海外也有专门的研究实习，例如 [NVIDIA Robotics Research](https://research.nvidia.com/labs/srl/)。
 
 实习的价值更多在于参与真实的项目和需求、认识优秀的工程师、接触学校里很难获得的硬件和数据。选团队时，看有没有人带、能不能接触核心工作、能不能真正做东西。也可以看看公司的产品、技术博客和开源工作，再决定值不值得去。
 
@@ -298,7 +296,7 @@ ICL、RSI、仿真与真机数据结合等也是值得继续探索的思路。�
 - **[Google DeepMind](https://deepmind.google/) / [Google Research](https://research.google/)**：Gemini、Alpha 系列、RT-X、Gemini Robotics、Genie、MuJoCo、JAX
 - **[Anthropic](https://www.anthropic.com/research)**：Claude、Agentic Coding、对齐、可解释性、工具调用
 - **[Meta AI / FAIR](https://ai.meta.com/research/)**：[SAM 2](https://github.com/facebookresearch/sam2)、[SAM 3](https://github.com/facebookresearch/sam3)、[DINOv3](https://github.com/facebookresearch/dinov3)、[V-JEPA](https://github.com/facebookresearch/jepa)、Llama；视觉与自监督学习、World Model
-- **[Microsoft Research / MSRA](https://www.microsoft.com/en-us/research/lab/microsoft-research-asia/)**：ResNet、Swin Transformer、视觉、多模态与系统研究（包括历史工作）
+- **[Microsoft Research / MSRA](https://www.microsoft.com/en-us/research/lab/microsoft-research-asia/)**：ResNet、Swin Transformer、视觉、多模态与系统研究
 - **[NVIDIA Research](https://research.nvidia.com/) / [GEAR](https://research.nvidia.com/labs/gear/)**：GPU/CUDA、Isaac、GR00T、Cosmos、仿真、Robot Learning
 - **[Hugging Face](https://huggingface.co/) / [LeRobot](https://github.com/huggingface/lerobot)**：模型、数据、开源生态与机器人学习框架
 - **[Thinking Machines Lab](https://thinkingmachines.ai/)、[xAI](https://x.ai/)、[Mistral AI](https://mistral.ai/)、[SSI](https://ssi.inc/)**：通用模型、训练与推理新架构、安全与 Agent
