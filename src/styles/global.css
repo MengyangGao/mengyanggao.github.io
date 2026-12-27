@@ -7,14 +7,14 @@
 }
 
 :root {
-  --brand-primary: #244a84;
-  --brand-primary-soft: #eaf0fa;
+  --brand-primary: #036aab;
+  --brand-primary-soft: #e7f5ff;
   --brand-ink: #171717;
   --brand-muted: #555555;
-  --brand-line: #d4d4d4;
+  --brand-line: #dce4eb;
   --brand-bg: #ffffff;
   --brand-surface: #ffffff;
-  --focus-ring: #2459a6;
+  --focus-ring: #0084d1;
   --font-sans: Manrope, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
   --target-topbar: 36px;
   --space-2: 0.5rem;
@@ -28,7 +28,7 @@
   --card: var(--brand-surface);
   --accent: var(--brand-primary);
   --accent-soft: var(--brand-primary-soft);
-  --link: #174ea6;
+  --link: #0075bd;
   --body-bg: var(--bg);
   --topbar-bg: var(--body-bg);
   --surface-soft: #f5f5f5;
@@ -46,15 +46,15 @@
 }
 
 html[data-theme='dark'] {
-  --brand-primary: #aac8fa;
-  --brand-primary-soft: #1c2b43;
+  --brand-primary: #8ad4ff;
+  --brand-primary-soft: #102f48;
   --brand-ink: #f5f5f5;
   --brand-muted: #b3b3b3;
-  --brand-line: #404040;
+  --brand-line: #323b45;
   --brand-bg: #000000;
   --brand-surface: #141414;
-  --focus-ring: #aac8fa;
-  --link: #a5c7ff;
+  --focus-ring: #65c7ff;
+  --link: #65c7ff;
   --surface-soft: #141414;
   --inline-code-bg: #171717;
   --inline-code-border: #404040;
@@ -83,6 +83,15 @@ body {
 
 a {
   color: var(--link);
+  text-underline-offset: 0.16em;
+  text-decoration-color: color-mix(in srgb, currentColor 60%, transparent);
+}
+
+a:hover { text-decoration-color: currentColor; }
+
+::selection {
+  background: #bce6ff;
+  color: #102f48;
 }
 
 img {
@@ -270,8 +279,6 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
   overflow-wrap: anywhere;
 }
 
-.plain-media-url a { color: inherit; }
-
 .media-language-dot {
   width: 9px;
   height: 9px;
@@ -388,12 +395,6 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
   color: var(--muted);
   font-size: 0.91rem;
   overflow-wrap: anywhere;
-}
-
-.profile-contact a {
-  color: inherit;
-  text-decoration-color: currentColor;
-  text-underline-offset: 0.17em;
 }
 
 .profile-links {
@@ -593,8 +594,6 @@ html[data-lang='zh-Hant'] .lang-zh-hans {
 
 .article-prose a {
   color: var(--link);
-  text-decoration-color: currentColor;
-  text-underline-offset: 2px;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -867,11 +866,6 @@ footer.site-foot {
 .site-foot-sep {
   color: var(--muted);
   opacity: 0.7;
-}
-
-.site-foot-sub a {
-  color: inherit;
-  text-underline-offset: 2px;
 }
 
 @media (width <= 620px) {
